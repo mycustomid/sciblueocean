@@ -23,6 +23,7 @@ from flask import Flask, jsonify, request, redirect, send_from_directory
 from prepare_ui import render_html
 import invoices
 import discounts
+import payments
 import room_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -88,6 +89,7 @@ def initialize(path, key_path=None):
             cx.execute('ALTER TABLE bookings ADD COLUMN original_estimate_xaf INTEGER')
         invoices.migrate(cx)
         discounts.migrate(cx)
+        payments.migrate(cx)
         room_catalog.migrate(cx)
         cx.executescript('''
         CREATE TABLE IF NOT EXISTS staff_users (
@@ -152,10 +154,10 @@ def unblock_ip(path, address, username=None):
                    ('local-admin', 'login_ip_unblocked:' + bucket, core.utcnow()))
 
 
-def create_app(database=DEFAULT_DB, key_path=None):
+def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
     path, _ = initialize(database, key_path)
     app = Flask(__name__, static_folder=None)
-    app.config.update(MAX_CONTENT_LENGTH=12000, DATABASE=str(path))
+    app.config.update(MAX_CONTENT_LENGTH=12000, DATABASE=str(path), NOKASH_TRANSPORT=nokash_transport)
     dummy_hash = PASSWORDS.hash(secrets.token_urlsafe(32))
 
     def audit(cx, username, action):
@@ -232,7 +234,7 @@ def create_app(database=DEFAULT_DB, key_path=None):
         if not allow_docker:
             if not re.fullmatch(r'(?:127\.0\.0\.1|localhost|\[::1\])(?::\d{1,5})?', request.host):
                 return jsonify(error='Unrecognized host'), 400
-            if request.method not in ('GET', 'HEAD', 'OPTIONS'):
+            if request.method not in ('GET', 'HEAD', 'OPTIONS') and request.path != '/api/booking/nokash/callback':
                 origin = request.headers.get('Origin')
                 if origin and origin != request.host_url.rstrip('/'):
                     return jsonify(error='Origin denied'), 403
@@ -448,11 +450,26 @@ def create_app(database=DEFAULT_DB, key_path=None):
             out = core.snapshot(cx, s['role'])
             if s['role'] in ('reception', 'manager', 'owner'):
                 out['rooms'] = room_catalog.list_rooms(cx)
+            if s['role'] in ('manager', 'finance'):
+                out['payments'] = payments.list_payments_for_staff(cx)
+                out['payouts'] = payments.list_payouts_for_staff(cx)
+            else:
+                out['payments'] = []
+                out['payouts'] = []
         if s['role'] not in ('manager', 'finance', 'owner'):
             for key in ('billed', 'settled', 'revenue', 'folios_open'):
                 out['metrics'].pop(key, None)
+        else:
+            out['metrics']['revenue'] = out['metrics'].get('settled', 0)
+        cfg = payments.gateway_config()
         out.pop('demo', None)
-        out.update(mode='OPERATIONS_LOCAL', simulated_settlement_enabled=False, payment='DISABLED', upstream_pms='LOCAL_DATABASE')
+        out.update(
+            mode='OPERATIONS_LOCAL',
+            simulated_settlement_enabled=False,
+            payment=cfg['payment_flag'],
+            payment_gateway=payments.public_gateway_info(),
+            upstream_pms='LOCAL_DATABASE',
+        )
         return jsonify(out)
 
     @app.route('/api/staff/rooms/catalog', methods=['GET', 'POST'])
@@ -576,18 +593,203 @@ def create_app(database=DEFAULT_DB, key_path=None):
 
     @app.get('/api/booking/health')
     def health():
-        return jsonify(ok=True, mode='OPERATIONS_LOCAL', payment='DISABLED', property='MIAGUE')
+        cfg = payments.gateway_config()
+        return jsonify(ok=True, mode='OPERATIONS_LOCAL', payment=cfg['payment_flag'], payment_gateway=payments.public_gateway_info(), property='MIAGUE')
 
     def lookup_receipt(params):
         if not limit([('lookup:' + str(request.remote_addr), 10, 300)]):
             return jsonify(error='Too many requests'), 429
         ref, email = core.clean(params.get('reference'), 24), core.clean(params.get('email'), 160).lower()
+        cfg = payments.gateway_config()
         with db(path) as cx:
-            record = core.one(cx, 'SELECT reference,status,checkin,checkout,guests,estimate_xaf FROM bookings WHERE reference=? AND email=?', (ref, email))
-        if not record:
-            return jsonify(error='No matching request'), 404
-        record['payment'] = {'state':'not_initiated'}
+            record = core.one(cx, 'SELECT id,reference,status,checkin,checkout,guests,estimate_xaf,phone FROM bookings WHERE reference=? AND email=?', (ref, email))
+            if not record:
+                return jsonify(error='No matching request'), 404
+            intent = payments.public_intent_view(cx, record['id'])
+            record['payable_xaf'] = payments.booking_payable_amount(cx, record)
+        record['payment'] = intent
+        record['payment_gateway'] = payments.public_gateway_info()
+        record['phone_hint'] = record.pop('phone', '') or ''
+        record['can_pay'] = bool(cfg['enabled'] and record['status'] in ('confirmed', 'checked_in') and intent['state'] not in ('paid', 'pending', 'submitting', 'unknown', 'partial'))
+        record.pop('id', None)
         return jsonify(booking=record)
+
+    def nokash_guest_booking(payload):
+        ref, email = core.clean(payload.get('reference'), 24), core.clean(payload.get('email'), 160).lower()
+        with db(path) as cx:
+            row = core.one(cx, 'SELECT id FROM bookings WHERE reference=? AND email=?', (ref, email))
+        if not row:
+            raise LookupError('No matching request')
+        return row['id']
+
+    def nokash_error(exc):
+        if isinstance(exc, payments.NokashGatewayError):
+            code = 503 if exc.retry_action == 'retry_later_new_order' else 502
+            return jsonify(error='Payment provider error', retry_action=exc.retry_action), code
+        return jsonify(error=str(exc)), 500
+
+    @app.post('/api/booking/public/nokash/payin')
+    def nokash_public_payin():
+        if not limit([('nokash-payin:' + str(request.remote_addr), 6, 300)]):
+            return jsonify(error='Too many requests'), 429
+        if not payments.gateway_config()['enabled']:
+            return jsonify(error='Online payments are not connected'), 503
+        payload = body()
+        try:
+            booking_id = nokash_guest_booking(payload)
+            result = payments.initiate_booking_payin_flow(db, path, booking_id, str(payload.get('phone', '')), str(payload.get('payment_method', '')), actor='guest', transport=app.config.get('NOKASH_TRANSPORT'))
+            return jsonify(result), 201
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+        except RuntimeError as exc:
+            return jsonify(error=str(exc)), 409
+
+    @app.post('/api/booking/public/nokash/integration-checkout')
+    def nokash_integration_checkout():
+        if not limit([('nokash-integration:' + str(request.remote_addr), 6, 300)]):
+            return jsonify(error='Too many requests'), 429
+        cfg = payments.gateway_config()
+        if not cfg['enabled']:
+            return jsonify(error='Online payments are not connected'), 503
+        if not cfg['integration_mode']:
+            return jsonify(error='Integration 200 XAF checkout is disabled in production mode'), 403
+        payload = dict(body())
+        if not payload.get('request_id') and request.headers.get('Idempotency-Key'):
+            payload['request_id'] = request.headers.get('Idempotency-Key')
+        try:
+            result = payments.create_integration_checkout_flow(
+                db,
+                path,
+                core,
+                payload,
+                transport=app.config.get('NOKASH_TRANSPORT'),
+            )
+            return jsonify(result), (200 if result.get('repeated') else 201)
+        except PermissionError as exc:
+            return jsonify(error=str(exc)), 403
+        except ValueError as exc:
+            return jsonify(error=str(exc)), 400
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+        except RuntimeError as exc:
+            return jsonify(error=str(exc)), 409
+
+    @app.post('/api/booking/public/nokash/status')
+    def nokash_public_status():
+        if not limit([('nokash-status:' + str(request.remote_addr), 30, 300)]):
+            return jsonify(error='Too many requests'), 429
+        if not payments.gateway_config()['enabled']:
+            return jsonify(error='Online payments are not connected'), 503
+        payload = body()
+        try:
+            booking_id = nokash_guest_booking(payload)
+            return jsonify(payments.sync_intent_status_flow(db, path, booking_id, actor='guest', transport=app.config.get('NOKASH_TRANSPORT')))
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+
+    @app.post('/api/booking/nokash/callback')
+    def nokash_callback():
+        payload = request.get_json(silent=True)
+        if not isinstance(payload, dict):
+            return jsonify(error='Invalid body'), 400
+        try:
+            result, status = payments.process_callback_flow(db, path, payload, request.headers.get('hmac-signature', ''), transport=app.config.get('NOKASH_TRANSPORT'))
+        except payments.NokashGatewayError:
+            return jsonify(error='Verification unavailable'), 503
+        return jsonify(result), status
+
+    def finance_guard():
+        s, error = guard()
+        if error:
+            return None, error
+        if s['role'] not in ('manager', 'finance'):
+            return None, (jsonify(error='Access denied'), 403)
+        if not payments.gateway_config()['enabled']:
+            return None, (jsonify(error='Online payments are not connected'), 503)
+        return s, None
+
+    @app.post('/api/staff/payments/nokash/payin')
+    def staff_nokash_payin():
+        s, error = finance_guard()
+        if error:
+            return error
+        payload = body()
+        try:
+            test_amount = payload.get('test_amount_xaf')
+            result = payments.initiate_booking_payin_flow(db, path, int(payload.get('booking_id')), str(payload.get('phone', '')), str(payload.get('payment_method', '')), actor=s['username'], test_amount_xaf=int(test_amount) if test_amount not in (None, '') else None, transport=app.config.get('NOKASH_TRANSPORT'))
+            return jsonify(result), 201
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except (TypeError, ValueError) as exc:
+            return jsonify(error=str(exc)), 400
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+        except RuntimeError as exc:
+            return jsonify(error=str(exc)), 409
+
+    @app.post('/api/staff/payments/nokash/sync')
+    def staff_nokash_sync():
+        s, error = finance_guard()
+        if error:
+            return error
+        payload = body()
+        try:
+            transport = app.config.get('NOKASH_TRANSPORT')
+            if payload.get('payout_id') is not None:
+                return jsonify(payments.sync_payout_status_flow(db, path, int(payload['payout_id']), actor=s['username'], force=True, transport=transport))
+            return jsonify(payments.sync_intent_status_flow(db, path, int(payload['booking_id']), actor=s['username'], force=True, transport=transport))
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except (KeyError, TypeError, ValueError) as exc:
+            return jsonify(error=str(exc)), 400
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+
+    @app.post('/api/staff/payments/nokash/payout')
+    def staff_nokash_payout():
+        s, error = finance_guard()
+        if error:
+            return error
+        payload = body()
+        try:
+            booking_id = payload.get('booking_id')
+            record = payments.initiate_staff_payout_flow(db, path, int(payload.get('amount_xaf')), str(payload.get('phone', '')), str(payload.get('payment_method', '')), str(payload.get('reason', '')), s['username'], booking_id=int(booking_id) if booking_id not in (None, '') else None, auto_transfer_allow=payload.get('auto_transfer_allow') is True, transport=app.config.get('NOKASH_TRANSPORT'))
+            return jsonify(record=record), 201
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except (TypeError, ValueError) as exc:
+            return jsonify(error=str(exc)), 400
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+        except RuntimeError as exc:
+            return jsonify(error=str(exc)), 409
+
+    @app.get('/api/staff/payments/nokash/balance')
+    def staff_nokash_balance():
+        s, error = finance_guard()
+        if error:
+            return error
+        try:
+            return jsonify(balance=payments.build_client(app.config.get('NOKASH_TRANSPORT')).get_balance())
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
+
+    @app.get('/api/staff/payments/nokash/options')
+    def staff_nokash_options():
+        s, error = finance_guard()
+        if error:
+            return error
+        try:
+            client = payments.build_client(app.config.get('NOKASH_TRANSPORT'))
+            return jsonify(payin=client.get_payin_options(), payout=client.get_payout_options())
+        except payments.NokashGatewayError as exc:
+            return nokash_error(exc)
 
     @app.post('/api/booking/public/lookup')
     def public_lookup():

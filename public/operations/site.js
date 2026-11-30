@@ -2,8 +2,8 @@
 (()=>{'use strict';
 const lang=document.documentElement.lang==='en'?'en':'fr';
 document.addEventListener('click',event=>{const link=event.target.closest('a[href]');if(!link)return;const dest=new URL(link.href,location.href);if(dest.origin===location.origin&&dest.pathname==='/studio/'){try{localStorage.setItem('bo_studio_locale',lang)}catch{}}});
-const L={fr:{date:'Veuillez sélectionner des dates valides (1 à 180 nuits).',error:'La connexion au service de réservation est indisponible. Aucune demande n’a été envoyée.',sent:'Demande enregistrée. Référence',copy:'Copier la référence',copied:'Référence copiée',pending:'En attente de confirmation',confirmed:'Confirmée',status:'Statut',price:'Montant indicatif',payment:'Paiement',unavailable:'Aucune chambre Miague n’est libre pour ces dates.',onlyInterest:'Projet en construction : inscription d’intérêt seulement.',interestSent:'Votre intérêt a été enregistré dans notre registre.',contactSent:'Message enregistré dans notre registre.',request:'Poursuivre la demande',view:'Voir la résidence',money:'FCFA',availability:'Disponibilité à confirmer par l’équipe.',unconnected:'Demande en attente de confirmation par notre équipe.',after:'L’encaissement en ligne est non connecté. Contactez la résidence pour organiser le règlement.',checkout:'Accéder au paiement sécurisé',noCharge:'Encaissement en ligne non connecté. Aucun compte n’est débité.',noFake:'Encaissement en ligne non connecté. Contactez la résidence pour organiser le règlement.',noMatch:'Aucune demande trouvée avec cette référence et cet e-mail.',nights:'nuits',from:'Dès'},
- en:{date:'Choose valid dates (1–180 nights).',error:'The reservation service is unavailable. No booking request was sent.',sent:'Request saved. Reference',copy:'Copy reference',copied:'Reference copied',pending:'Awaiting confirmation',confirmed:'Confirmed',status:'Status',price:'Indicative amount',payment:'Payment',unavailable:'No Miague rooms are available for these dates.',onlyInterest:'Under construction: expression of interest only.',interestSent:'Your interest was saved in our register.',contactSent:'Your message was saved in our register.',request:'Continue with request',view:'Explore property',money:'FCFA',availability:'Final availability is confirmed by the team.',unconnected:'Your request needs confirmation from our team.',after:'Online payments are not connected. Contact the property to arrange payment.',checkout:'Open secure checkout',noCharge:'Online payments are not connected. No account is charged.',noFake:'Online payments are not connected. Contact the property to arrange payment.',noMatch:'No request matches that reference and email.',nights:'nights',from:'From'}}[lang];
+const L={fr:{date:'Veuillez sélectionner des dates valides (1 à 180 nuits).',error:'La connexion au service de réservation est indisponible. Aucune demande n’a été envoyée.',sent:'Demande enregistrée. Référence',copy:'Copier la référence',copied:'Référence copiée',pending:'En attente de confirmation',confirmed:'Confirmée',status:'Statut',price:'Montant indicatif',payment:'Paiement',unavailable:'Aucune chambre Miague n’est libre pour ces dates.',onlyInterest:'Projet en construction : inscription d’intérêt seulement.',interestSent:'Votre intérêt a été enregistré dans notre registre.',contactSent:'Message enregistré dans notre registre.',request:'Poursuivre la demande',view:'Voir la résidence',money:'FCFA',availability:'Disponibilité à confirmer par l’équipe.',unconnected:'Demande en attente de confirmation par notre équipe.',after:'Une fois votre demande confirmée par notre équipe, vous pourrez régler votre séjour par Mobile Money (MTN MoMo ou Orange Money).',checkout:'Accéder au paiement sécurisé',noCharge:'Encaissement en ligne non connecté. Aucun compte n’est débité.',noFake:'Encaissement en ligne non connecté. Contactez la résidence pour organiser le règlement.',noMatch:'Aucune demande trouvée avec cette référence et cet e-mail.',nights:'nuits',from:'Dès'},
+ en:{date:'Choose valid dates (1–180 nights).',error:'The reservation service is unavailable. No booking request was sent.',sent:'Request saved. Reference',copy:'Copy reference',copied:'Reference copied',pending:'Awaiting confirmation',confirmed:'Confirmed',status:'Status',price:'Indicative amount',payment:'Payment',unavailable:'No Miague rooms are available for these dates.',onlyInterest:'Under construction: expression of interest only.',interestSent:'Your interest was saved in our register.',contactSent:'Your message was saved in our register.',request:'Continue with request',view:'Explore property',money:'FCFA',availability:'Final availability is confirmed by the team.',unconnected:'Your request needs confirmation from our team.',after:'Once our team confirms your request, you can pay for your stay using Mobile Money (MTN MoMo or Orange Money).',checkout:'Open secure checkout',noCharge:'Online payments are not connected. No account is charged.',noFake:'Online payments are not connected. Contact the property to arrange payment.',noMatch:'No request matches that reference and email.',nights:'nights',from:'From'}}[lang];
 const q=(s,p=document)=>p.querySelector(s),qa=(s,p=document)=>[...p.querySelectorAll(s)];
 const cash=x=>`${Number(x||0).toLocaleString(lang==='fr'?'fr-FR':'en-US')} FCFA`;
 const get=(form,name)=>form?.elements.namedItem(name)?.value?.trim()||'';
@@ -28,10 +28,18 @@ const publicErrors={
  'Message too short':['Veuillez saisir un message plus détaillé.','Please enter a longer message.'],
  'No matching request':['Aucune demande ne correspond à cette référence et cet e-mail.','No request matches this reference and email.'],
  'Too many requests':['Trop de demandes. Veuillez réessayer plus tard.','Too many requests. Please try again later.'],
- 'Request identifier already used for different booking details':['Les détails ont changé. Vérifiez-les avant de réessayer.','Your details have changed. Check them before retrying.']
+ 'Request identifier already used for different booking details':['Les détails ont changé. Vérifiez-les avant de réessayer.','Your details have changed. Check them before retrying.'],
+  'A payment is already pending; check its status before trying again':['Un paiement est déjà en attente. Vérifiez son statut avant de réessayer.','A payment is already pending. Check its status before trying again.'],
+  'Booking is already paid':['Cette réservation est déjà réglée.','This booking is already paid.'],
+  'Reservation must be confirmed before payment can start':['Le paiement s’ouvre après confirmation de la réservation par notre équipe.','Payment opens after our team confirms the reservation.'],
+  'Online payments are not connected':['Le paiement en ligne est momentanément indisponible. Veuillez réessayer ou contacter la réception.','Online payment is temporarily unavailable. Please try again or contact reception.'],
+  'Phone must be a valid Cameroon mobile number (2376XXXXXXXX)':['Saisissez un numéro mobile camerounais valide (6XX XX XX XX).','Enter a valid Cameroon mobile number (6XX XX XX XX).'],
+  'Unable to detect Cameroon Mobile Money operator; specify MTN_MOBILEMONEY':['Choisissez MTN ou Orange Money.','Choose MTN or Orange Money.'],
+  'Unable to detect Cameroon Mobile Money operator; specify MTN_MOMO or ORANGE_MONEY':['Choisissez MTN ou Orange Money.','Choose MTN or Orange Money.'],
+  'Payment provider error':['Le fournisseur de paiement est indisponible. Réessayez dans quelques minutes.','The payment provider is unavailable. Please try again in a few minutes.']
 };
 window.BOPublicError=(message,status)=>{const known=publicErrors[message];if(known)return known[lang==='fr'?0:1];if(status===429)return lang==='fr'?'Trop de demandes. Veuillez réessayer plus tard.':'Too many requests. Please try again later.';if(status>=400&&status<500)return lang==='fr'?'Vérifiez les informations saisies et réessayez.':'Check the information entered and try again.';return lang==='fr'?'Le service est indisponible. Veuillez réessayer.':'The service is unavailable. Please try again.';};
-const statusLabels={pending:['En attente','Pending'],confirmed:['Confirmée','Confirmed'],checked_in:['En séjour','Checked in'],checked_out:['Séjour terminé','Checked out'],cancelled:['Annulée','Cancelled'],awaiting_payment:['En attente de paiement','Awaiting payment'],paid:['Payé','Paid']};
+const statusLabels={pending:['En attente','Pending'],confirmed:['Confirmée','Confirmed'],checked_in:['En séjour','Checked in'],checked_out:['Séjour terminé','Checked out'],cancelled:['Annulée','Cancelled'],awaiting_payment:['En attente de paiement','Awaiting payment'],paid:['Payé','Paid'],not_initiated:['Non initié','Not initiated'],failed:['Échec','Failed'],canceled:['Annulé','Canceled'],timeout:['Délai dépassé','Timed out']};
 const localizedStatus=value=>{const pair=statusLabels[value];return pair?pair[lang==='fr'?0:1]:(lang==='fr'?'Non disponible':'Unavailable')};
 function nights(a,b){const start=new Date(a+'T00:00:00Z'),end=new Date(b+'T00:00:00Z');const n=Math.round((end-start)/86400000);if(!Number.isFinite(n)||n<1||n>180||start<new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z'))throw Error(L.date);return n;}
 function result(form,html,error=false){const el=q('[data-form-result]',form);if(el){el.classList.toggle('error',error);el.innerHTML=html;}else{const toast=q('[data-toast]');if(toast){toast.textContent=html.replace(/<[^>]+>/g,'');toast.hidden=false;setTimeout(()=>toast.hidden=true,6500)}}}
@@ -100,20 +108,14 @@ if(book){
      quoteState='available';book.dataset.available='yes';
      const answer=await api('/public/request',{method:'POST',body:JSON.stringify({...data,request_id:attempt.id})});
      saveGuestContext(answer.reference,data.email);saved=true;
-     const waMsg=lang==='fr'?`Bonjour, voici la preuve de virement pour la réservation ${answer.reference}`:`Hello, here is the payment proof for booking ${answer.reference}`;
-     const waUrl=`https://wa.me/6281296361446?text=${encodeURIComponent(waMsg)}`;
      result(book,`<div><strong>${L.sent}: <code>${xss(answer.reference)}</code></strong></div>
 <p>${L.pending} · ${xss(data.checkin)} → ${xss(data.checkout)} · ${data.guests} ${lang==='fr'?'voyageurs':'guests'}</p>
 <p>${L.price}: ${cash(answer.estimate_xaf)}</p>
 <p>${L.after}</p>
 <div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;">
-<a class="button primary" style="background:#25D366;border-color:#25D366;color:#ffffff;display:inline-flex;align-items:center;gap:8px;font-weight:700;" href="${waUrl}" target="_blank" rel="noopener noreferrer">
-  <svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:18px;height:18px;"><use href="/experience/assets/icons.svg#arrow-up-right"></use></svg>
-  ${lang==='fr'?'Envoyer preuve WhatsApp (+62 812-9636-1446)':'Send transfer proof via WhatsApp (+62 812-9636-1446)'}
-</a>
+<a class="button primary" href="${url('manage/?reference='+encodeURIComponent(answer.reference)+'&email='+encodeURIComponent(data.email))}" data-track-booking>${lang==='fr'?'Suivre ma demande':'Track my request'}</a>
 <button type="button" class="button outline" data-copy="${xss(answer.reference)}">${L.copy}</button>
 <button type="button" class="button outline" data-action="print-customer-voucher" style="display:inline-flex;align-items:center;gap:6px;"><svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:15px;height:15px;"><use href="/experience/assets/icons.svg#printer"></use></svg>${lang==='fr'?'Imprimer le reçu':'Print voucher'}</button>
-<a class="button outline" href="${url('manage/?reference='+encodeURIComponent(answer.reference)+'&email='+encodeURIComponent(data.email))}" data-track-booking>${lang==='fr'?'Suivre ma demande':'Track my request'}</a>
 </div>`);
      book.dataset.available='submitted';
    }catch(error){result(book,xss(error.message),true);}finally{submitting=false;syncSubmit();}
@@ -125,20 +127,14 @@ const manage=q('[data-booking-lookup]');manage?.addEventListener('submit',async 
   e.preventDefault();
   try{
     const b=await lookup(manage);
-    const waMsg=lang==='fr'?`Bonjour, voici la preuve de virement pour la réservation ${b.reference}`:`Hello, here is the payment proof for booking ${b.reference}`;
-    const waUrl=`https://wa.me/6281296361446?text=${encodeURIComponent(waMsg)}`;
     result(manage,`<strong>${xss(b.reference)}</strong>
 <p>${xss(b.checkin)} → ${xss(b.checkout)} · ${xss(b.guests??'—')} ${lang==='fr'?'voyageurs':'guests'}</p>
 <p>${L.status}: <strong>${xss(localizedStatus(b.status))}</strong></p>
 <p>${L.price}: ${cash(b.estimate_xaf)}</p>
-<p>${L.payment}: ${b.payment?.state?xss(localizedStatus(b.payment.state)):(lang==='fr'?'Non initié (virement / WhatsApp)':'Not initiated (transfer / WhatsApp)')}</p>
+<p>${L.payment}: ${b.payment?.state?xss(localizedStatus(b.payment.state)):(lang==='fr'?'Non initié (Mobile Money)':'Not initiated (Mobile Money)')}</p>
 <div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;">
-<a class="button primary" style="background:#25D366;border-color:#25D366;color:#ffffff;display:inline-flex;align-items:center;gap:8px;font-weight:700;" href="${waUrl}" target="_blank" rel="noopener noreferrer">
-  <svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:18px;height:18px;"><use href="/experience/assets/icons.svg#arrow-up-right"></use></svg>
-  ${lang==='fr'?'Envoyer preuve WhatsApp (+62 812-9636-1446)':'Send transfer proof via WhatsApp (+62 812-9636-1446)'}
-</a>
 <button type="button" class="button outline" data-action="print-customer-voucher" style="display:inline-flex;align-items:center;gap:6px;"><svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:15px;height:15px;"><use href="/experience/assets/icons.svg#printer"></use></svg>${lang==='fr'?'Imprimer le bon de séjour':'Print stay voucher'}</button>
-<a class="button outline" href="${url('payment/')}">${L.payment}</a>
+<a class="button primary" href="${url('payment/?reference='+encodeURIComponent(b.reference)+'&email='+encodeURIComponent(get(manage,'email')))}">${lang==='fr'?'Payer / suivre le paiement':'Pay / track payment'}</a>
 </div>`);
   }catch(err){result(manage,xss(err.message),true)}
 });
@@ -152,24 +148,57 @@ if(manage){
     manage.requestSubmit();
   }
 }
-const pay=q('[data-payment-lookup]');pay?.addEventListener('submit',async e=>{
-  e.preventDefault();
-  try{
-    const b=await lookup(pay);
-    const waMsg=lang==='fr'?`Bonjour, voici la preuve de virement pour la réservation ${b.reference}`:`Hello, here is the payment proof for booking ${b.reference}`;
-    const waUrl=`https://wa.me/6281296361446?text=${encodeURIComponent(waMsg)}`;
-    result(pay,`<strong>${xss(b.reference)}</strong>
-<p>${L.status}: ${xss(localizedStatus(b.status))}</p>
-<p>${L.price}: ${cash(b.estimate_xaf)}</p>
-<p>${L.noFake}</p>
-<div style="margin:16px 0;">
-<a class="button primary" style="background:#25D366;border-color:#25D366;color:#ffffff;display:inline-flex;align-items:center;gap:8px;font-weight:700;" href="${waUrl}" target="_blank" rel="noopener noreferrer">
-  <svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:18px;height:18px;"><use href="/experience/assets/icons.svg#arrow-up-right"></use></svg>
-  ${lang==='fr'?'Envoyer preuve WhatsApp (+62 812-9636-1446)':'Send transfer proof via WhatsApp (+62 812-9636-1446)'}
-</a>
-</div>`);
-  }catch(err){result(pay,xss(err.message),true)}
-});
+const pay=q('[data-payment-lookup]');
+if(pay){
+  const T=lang==='fr'?{mm:'Mobile Money',pay:'Payer',op:'Opérateur',phone:'Numéro Mobile Money',check:'Vérifier le statut',wait:'En attente de votre validation sur le téléphone. Ne fermez pas cette page.',paid:'Paiement confirmé',paidMsg:'Votre paiement a été vérifié par notre serveur.',failed:'Paiement non abouti',retry:'Vous pouvez relancer un nouveau paiement.',tx:'Référence NOKASH',amount:'Montant à régler',print:'Imprimer le reçu',live:'Paiement en ligne actif',test:'Mode intégration',off:'Paiement en ligne indisponible',notyet:'Le paiement s’ouvre après confirmation de votre réservation par notre équipe.',sending:'Envoi de la demande…',checking:'Vérification…',next:'Prochain contrôle possible dans',sec:'s',reasons:{FAILED:'Échec',CANCELED:'Annulé',TIMEOUT:'Délai dépassé'},hint:'Opérateur détecté automatiquement, modifiable.'}:{mm:'Mobile Money',pay:'Pay',op:'Operator',phone:'Mobile Money number',check:'Check status',wait:'Waiting for your approval on the phone. Keep this page open.',paid:'Payment confirmed',paidMsg:'Your payment was verified by our server.',failed:'Payment did not complete',retry:'You can start a new payment.',tx:'NOKASH reference',amount:'Amount due',print:'Print receipt',live:'Online payment active',test:'Integration mode',off:'Online payment unavailable',notyet:'Payment opens after our team confirms your reservation.',sending:'Sending request…',checking:'Checking…',next:'Next check possible in',sec:'s',reasons:{FAILED:'Failed',CANCELED:'Canceled',TIMEOUT:'Timed out'},hint:'Operator detected automatically, editable.'};
+  const gw=q('[data-gateway-status]');
+  fetch('/api/booking/health',{cache:'no-store'}).then(r=>r.json()).then(h=>{if(!gw)return;const g=h.payment_gateway||{};gw.textContent=g.enabled?(g.integration_mode?T.test:T.live):T.off;gw.dataset.state=g.enabled?'on':'off';}).catch(()=>{if(gw)gw.textContent=T.off;});
+  let pollTimer=null,ctx=null,op='MTN_MOMO',current=null;
+  const MTN=/^(?:237)?6(5[0-4]\d{6}|7\d{7}|8[0-4]\d{6})$/,ORANGE=/^(?:237)?6(40\d{6}|5[5-9]\d{6}|8[5-9]\d{6}|9\d{7})$/;
+  const digits=v=>String(v||'').replace(/\D+/g,'');
+  const detect=v=>{const d=digits(v);return MTN.test(d)?'MTN_MOMO':ORANGE.test(d)?'ORANGE_MONEY':''};
+  const chip=state=>`<span class="bo-pay-chip is-${xss(state)}">${xss(localizedStatus(state)||state)}</span>`;
+  function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+  function startPoll(){stopPoll();pollTimer=setInterval(()=>check(false),35000)}
+  async function check(manual){
+    if(!ctx)return;const note=q('[data-pay-note]',pay);if(manual&&note)note.textContent=T.checking;
+    try{const d=await api('/public/nokash/status',{method:'POST',body:JSON.stringify(ctx)});
+      if(d.next_poll_in_seconds&&manual&&note)note.textContent=`${T.next} ${d.next_poll_in_seconds}${T.sec}`;
+      current.payment=d.intent;draw();
+      if(d.final)stopPoll();
+    }catch(err){if(note)note.textContent=err.message}
+  }
+  function draw(){
+    const b=current,p=b.payment||{state:'not_initiated'},st=p.state;
+    let html=`<strong>${xss(b.reference)}</strong><p>${xss(b.checkin)} → ${xss(b.checkout)}</p><p>${L.status}: ${xss(localizedStatus(b.status))} · ${chip(st)}</p><p>${T.amount}: <strong>${cash(b.payable_xaf)}</strong></p>`;
+    if(st==='paid'){html+=`<div class="bo-pay-panel is-paid" role="status"><strong>${T.paid}</strong><p>${T.paidMsg}</p><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><button type="button" class="button outline" data-action="print-customer-voucher">${T.print}</button></div>`}
+    else if(st==='pending'){const ussd=p.payment_method==='ORANGE_MONEY'?'#150#':'*126#';html+=`<div class="bo-pay-panel" role="status"><strong>${T.wait}</strong><div class="bo-ussd-box">${xss(ussd)}</div><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-check>${T.check}</button></div><p class="quiet" data-pay-note></p></div>`}
+    else if(b.can_pay){
+      const bad=['failed','canceled','timeout'].includes(st);
+      html+=`<div class="bo-pay-panel"${bad?' data-bad':''}>${bad?`<p class="bo-pay-error"><strong>${T.failed}</strong>${p.status_reason?' · '+xss(p.status_reason):''}. ${T.retry}</p>`:''}<strong>${T.mm}</strong><div class="bo-op-grid" role="group" aria-label="${T.op}"><button type="button" class="bo-op-btn" data-op="MTN_MOMO" aria-pressed="${op==='MTN_MOMO'}">MTN MoMo</button><button type="button" class="bo-op-btn" data-op="ORANGE_MONEY" aria-pressed="${op==='ORANGE_MONEY'}">Orange Money</button></div><label>${T.phone}<input data-pay-phone type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX" value="${xss(b.phone_hint||'')}"></label><p class="quiet">${T.hint}</p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-submit>${T.pay} ${cash(b.payable_xaf)} · ${T.mm}</button></div><p class="quiet" data-pay-note></p></div>`;
+    } else if(['pending','confirmed'].includes(b.status)===false&&st==='not_initiated'){html+=`<p>${T.notyet}</p>`}
+    else if(b.status==='pending'){html+=`<p>${T.notyet}</p>`}
+    result(pay,html);
+    const phoneEl=q('[data-pay-phone]',pay);if(phoneEl){const auto=detect(phoneEl.value);if(auto){op=auto;qa('[data-op]',pay).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.op===op)))}}
+    if(st==='pending')startPoll();else stopPoll();
+  }
+  pay.addEventListener('input',e=>{if(e.target.matches('[data-pay-phone]')){const a=detect(e.target.value);if(a){op=a;qa('[data-op]',pay).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.op===op)))}}});
+  pay.addEventListener('click',async e=>{
+    const o=e.target.closest('[data-op]');if(o){op=o.dataset.op;qa('[data-op]',pay).forEach(x=>x.setAttribute('aria-pressed',String(x===o)));return}
+    if(e.target.closest('[data-pay-check]')){check(true);return}
+    const go=e.target.closest('[data-pay-submit]');if(!go)return;
+    const note=q('[data-pay-note]',pay),phone=q('[data-pay-phone]',pay)?.value||'';go.disabled=true;if(note)note.textContent=T.sending;
+    try{const d=await api('/public/nokash/payin',{method:'POST',body:JSON.stringify({...ctx,phone,payment_method:op})});current.payment=d.intent;current.can_pay=false;draw()}
+    catch(err){if(note)note.textContent=err.message;go.disabled=false}
+  });
+  pay.addEventListener('submit',async e=>{
+    e.preventDefault();stopPoll();
+    try{const b=await lookup(pay);ctx={reference:get(pay,'reference'),email:get(pay,'email')};current=b;draw()}
+    catch(err){result(pay,xss(err.message),true)}
+  });
+  if(param.has('reference')&&param.has('email')){pay.elements.namedItem('reference').value=param.get('reference');pay.elements.namedItem('email').value=param.get('email');pay.requestSubmit();}
+  else if(consumeGuestContext(pay)){pay.requestSubmit();}
+}
 const interest=q('[data-interest-form]');interest?.addEventListener('submit',async e=>{e.preventDefault();const b=q('button[type=submit]',interest);b.disabled=true;try{const data=await api('/public/interest',{method:'POST',body:JSON.stringify({property:get(interest,'property'),guest:get(interest,'guest'),email:get(interest,'email'),movein:get(interest,'movein'),message:get(interest,'message')})});result(interest,`${L.interestSent} <strong>${xss(data.reference)}</strong>`);interest.reset()}catch(err){result(interest,xss(err.message),true)}finally{b.disabled=false}});
 const contact=q('[data-contact]');contact?.addEventListener('submit',async e=>{e.preventDefault();const b=q('button[type=submit]',contact);b.disabled=true;try{const data=await api('/public/contact',{method:'POST',body:JSON.stringify({guest:get(contact,'guest'),email:get(contact,'email'),reason:get(contact,'reason'),message:get(contact,'message'),website:get(contact,'website')})});result(contact,`${L.contactSent} <strong>${xss(data.reference)}</strong>`);contact.reset()}catch(err){result(contact,xss(err.message),true)}finally{b.disabled=false}});
 const selectedStay={};for(const key of ['checkin','checkout','guests'])if(param.has(key))selectedStay[key]=param.get(key);if(Object.keys(selectedStay).length)qa('a[href]').forEach(a=>{const target=new URL(a.href,location.href);if(target.origin===location.origin&&(/\/stays\/miague\/$/.test(target.pathname)||/\/booking\/$/.test(target.pathname))){for(const [key,value]of Object.entries(selectedStay))target.searchParams.set(key,value);a.href=target.pathname+target.search;}});

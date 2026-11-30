@@ -7,7 +7,7 @@ const I=window.StudioI18n||{t:key=>key,locale:'fr',numberLocale:'fr-CM',dateLoca
 const money=v=>new Intl.NumberFormat(I.numberLocale).format(Number(v)||0)+' FCFA';
 let session=null, state=null, month=new Date(); month.setDate(1);
 const dateValue=value=>{if(!value)return '';const parsed=new Date(value+'T12:00:00');return Number.isNaN(parsed.getTime())?String(value):new Intl.DateTimeFormat(I.dateLocale,{day:'2-digit',month:'short',year:'numeric'}).format(parsed);};
-const statusLabel={pending:'En attente',confirmed:'Confirmé',checked_in:'En séjour',checked_out:'Départ effectué',cancelled:'Annulé',open:'À faire',in_progress:'En cours',done:'Terminé',resolved:'Résolu',awaiting_payment:'En attente PSP',paid:'Réglé'};
+const statusLabel={pending:'En attente',confirmed:'Confirmé',checked_in:'En séjour',checked_out:'Départ effectué',cancelled:'Annulé',open:'À faire',in_progress:'En cours',done:'Terminé',resolved:'Résolu',awaiting_payment:'En attente PSP',paid:'Réglé',failed:'Échec',canceled:'Annulé',timeout:'Délai dépassé'};
 function showToast(msg){msg=t(msg);const el=$('[data-studio-toast]');if(!el)return;el.textContent=msg;el.hidden=false;setTimeout(()=>el.hidden=true,5200)}
 async function api(path,{method='GET',body}={}){
  let res;try{res=await fetch(API+path,{method,credentials:'same-origin',headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(session&&method!=='GET'?{'X-CSRF-Token':session.csrf}:{})},body:body?JSON.stringify(body):undefined})}catch{throw Error(t('Le service des opérations ne répond pas. Réessayez ou contactez votre administrateur.'));}
@@ -26,32 +26,55 @@ function showOccupiedDate(date){const occupied=occupiedForDate(state?.calendar_b
 function button(label,action,id,disabled=false){return `<button type="button" class="cell-action" data-write="${esc(action)}" data-id="${id}" ${disabled?'disabled':''}>${esc(t(label))}</button>`}
 function bookingActions(b){if(!session)return '';const role=session.role;const receiptBtn=['confirmed','checked_in','checked_out'].includes(b.status)?`<button type="button" class="cell-action receipt-button" data-action="print-booking-receipt" data-id="${b.id}" title="${esc(t('Imprimer le reçu de séjour'))}"><svg aria-hidden="true" class="ui-icon" style="width:12px;height:12px;margin-right:2px;vertical-align:-1px;"><use href="/experience/assets/icons.svg#printer"></use></svg>${esc(t('Reçu'))}</button>`:'';if(!['reception','manager'].includes(role))return `<span class="quiet-pill">${esc(t('Lecture'))}</span> ${receiptBtn}`;if(b.status==='pending'){const rooms=b.available_room_numbers||[];if(!rooms.length)return `<span class="quiet-pill">${esc(t('Aucune chambre libre'))}</span> ${button('Refuser','cancel',b.id)}`;const options=rooms.map(room=>`<option value="${esc(room)}">${esc(roomDisplay(room))}</option>`).join('');return `<div class="room-assignment"><label class="sr-only" for="room-${b.id}">${esc(t('Choisir une chambre libre'))}</label><select id="room-${b.id}" data-room-select="${b.id}"><option value="">${esc(t('Choisir une chambre'))}</option>${options}</select>${button('Confirmer et attribuer','confirm',b.id)}</div>${button('Refuser','cancel',b.id)}<small>${esc(I.locale==='en'?'Check availability before confirming.':'Vérifiez la disponibilité avant confirmation.')}</small>`}if(b.status==='confirmed')return `${b.room_number?`<strong>${esc(roomDisplay(b.room_number))}</strong> `:''}${button('Check-in','checkin',b.id)} ${receiptBtn}`;if(b.status==='checked_in')return `${b.room_number?`<strong>${esc(roomDisplay(b.room_number))}</strong> `:''}${button('Check-out','checkout',b.id)} ${receiptBtn}`;return `<span class="quiet-pill">${esc(t('Terminé'))}</span> ${receiptBtn}`}
 function bookingList(data){let list=[...data.bookings];const input=$('[data-filter-search]'),statusFilter=$('[data-filter-status]');if(input?.value){const t=input.value.toLowerCase();list=list.filter(x=>`${x.guest} ${x.reference}`.toLowerCase().includes(t))}if(statusFilter?.value)list=list.filter(x=>x.status===statusFilter.value);return list}
+const opLabel=v=>({MTN_MOMO:'MTN MoMo',ORANGE_MONEY:'Orange Money'})[v]||v||'—';
+
+const maskPhone=v=>{const d=String(v||'').replace(/\D+/g,'');return d.length<8?d:d.slice(0,5)+'****'+d.slice(-3)};
+
+function paymentActions(x){const bits=[];if(x.state==='pending')bits.push(`<button type="button" class="cell-action" data-action="sync-payment" data-booking="${x.booking_id}">${esc(t('Vérifier 611'))}</button>`);if(x.state==='paid')bits.push(`<button type="button" class="cell-action receipt-button" data-action="print-booking-receipt" data-id="${x.booking_id}">${esc(t('Reçu'))}</button>`);return bits.join(' ')||`<span class="quiet-pill">${esc(t('Clôturé'))}</span>`}
+
+function payoutActions(x){return x.state==='pending'?`<button type="button" class="cell-action" data-action="sync-payout" data-payout="${x.id}">${esc(t('Vérifier 611'))}</button>`:`<span class="quiet-pill">${esc(t('Clôturé'))}</span>`}
+
 function draw(){if(!state)return;const b=state.bookings||[],tasks=state.tasks||[],m=state.maintenance||[],charges=state.charges||[];
 Object.entries(state.metrics||{}).forEach(([k,v])=>setMetric(k,v));
+
+$$('[data-gateway-badge]').forEach(el=>{const g=state.payment_gateway||{};el.textContent=g.enabled?(g.integration_mode?'NOKASH · INTEGRATION':'NOKASH · LIVE'):t('LIVE NON CONNECTÉ')});
+
+$$('[data-finance-actions]').forEach(el=>{el.hidden=!(['manager','finance'].includes(session?.role)&&state.payment_gateway?.enabled)});
 setTable('today',b.filter(x=>x.status!=='cancelled'&&(x.checkin===state.today||x.checkout===state.today||x.status==='checked_in')).slice(0,7).map(x=>tr([esc(x.reference),esc(x.guest),`${esc(dateValue(x.checkin))}<br/>${esc(dateValue(x.checkout))}`,status(x.status),bookingActions(x)])),5);
 setTable('bookings',bookingList(state).map(x=>tr([`<strong>${esc(x.reference)}</strong>${x.room_number?`<small>${esc(roomDisplay(x.room_number))}</small>`:''}`,`${esc(x.guest)}${x.phone?`<small>${esc(x.phone)}</small>`:''}${x.identity_type?`<small>${esc(x.identity_type==='PASSPORT'?t('Passeport'):x.identity_type)} · ${esc(x.identity_number)}</small>`:''}`,esc(dateValue(x.checkin)),esc(dateValue(x.checkout)),status(x.status),money(x.estimate_xaf),bookingActions(x)])),7);
 setTable('arrivals',b.filter(x=>['confirmed','checked_in','checked_out'].includes(x.status)).map(x=>tr([esc(x.reference),esc(x.guest),`${esc(dateValue(x.checkin))} — ${esc(dateValue(x.checkout))}`,status(x.status),bookingActions(x)])),5);
 const guests=Object.values(b.reduce((a,x)=>{const key=x.email;if(!a[key]||a[key].id<x.id)a[key]=x;return a},{}));setTable('guests',guests.map(x=>tr([esc(x.guest),esc(x.email),esc(dateValue(x.checkin)),status(x.status)])),4);
 setTable('housekeeping',tasks.map(x=>tr([esc(x.room),esc(x.title),status(x.status),esc(x.assignee||t('Non affecté')),session?.role==='housekeeping'||session?.role==='manager'?x.status==='done'?esc(t('Terminé')):button(x.status==='open'?'Commencer':'Terminer','task-'+(x.status==='open'?'in_progress':'done'),x.id):esc(t('Lecture'))])),5);
 setTable('maintenance',m.map(x=>tr([`MT-${String(x.id).padStart(4,'0')}`,esc(x.room)+' · '+esc(x.title),esc(t(({normal:'Normale',low:'Faible',urgent:'Urgente'})[x.priority]||x.priority)),status(x.status),['maintenance','manager'].includes(session?.role)?x.status==='resolved'?esc(t('Résolu')):button(x.status==='open'?'Prendre en charge':'Résoudre','maintenance-'+(x.status==='open'?'in_progress':'resolved'),x.id):esc(t('Lecture'))])),5);
-setTable('payments',(state.payments||[]).map(x=>tr([esc(x.external_reference),esc(x.booking_reference),money(x.amount_xaf),status(x.state),`<span class="quiet-pill">${esc(t('Encaissement en ligne non connecté'))}</span>`])),5);
+setTable('payments',(state.payments||[]).map(x=>tr([esc(x.external_reference)+(x.provider_transaction_id?`<small>${esc(x.provider_transaction_id)}</small>`:''),esc(x.booking_reference)+`<small>${esc(x.guest||'')}</small>`,esc(opLabel(x.payment_method))+(x.payer_phone?`<small>${esc(maskPhone(x.payer_phone))}</small>`:''),money(x.amount_xaf),status(x.state)+(x.status_reason?`<small>${esc(x.status_reason)}</small>`:''),paymentActions(x)])),6);
+
+setTable('payouts',(state.payouts||[]).map(x=>tr([esc(x.external_reference)+(x.provider_transaction_id?`<small>${esc(x.provider_transaction_id)}</small>`:''),esc(maskPhone(x.beneficiary_phone))+`<small>${esc(opLabel(x.payment_method))}</small>`,esc(x.reason),money(x.amount_xaf),status(x.state)+(x.status_reason?`<small>${esc(x.status_reason)}</small>`:''),payoutActions(x)])),6);
 setTable('folios',charges.map(x=>tr([`FL-${String(x.id).padStart(4,'0')}`,esc(x.reference),esc(x.label),money(x.amount_xaf),status(x.booking_status),`<button type="button" class="cell-action receipt-button" data-action="print-booking-receipt" data-ref="${esc(x.reference)}" title="${esc(t('Imprimer la facture'))}"><svg aria-hidden="true" class="ui-icon" style="width:12px;height:12px;margin-right:2px;vertical-align:-1px;"><use href="/experience/assets/icons.svg#printer"></use></svg>${esc(t('Facture'))}</button>`])),6);
 renderCalendar(state.calendar_bookings||b);
 const activity=$('[data-activity-list]');if(activity){activity.innerHTML=b.length?b.slice(0,6).map(x=>`<div class="activity-row"><strong>${esc(x.reference)} · ${esc(x.guest)}</strong><span>${esc(dateValue(x.checkin))} → ${esc(dateValue(x.checkout))} · ${esc(t(statusLabel[x.status]||x.status))}</span></div>`).join(''):`<p class="empty-block">${esc(t('Aucune demande en base locale. Créez une demande sur le site public ou dans Réservations.'))}</p>`}
 const chart=$('[data-report-chart]');if(chart){const groups={};b.forEach(x=>{const key=x.created_at?.slice(0,10);if(key)groups[key]=(groups[key]||0)+1});const values=Array.isArray(state.report_daily)?state.report_daily.map(x=>[x.day,x.count]):Object.entries(groups).sort(([a],[b])=>a.localeCompare(b)).slice(-12);const max=Math.max(...values.map(x=>x[1]),1);chart.innerHTML=values.length?values.map(([k,v])=>`<div class="report-bar" style="height:${Math.max(8,v/max*100)}%"><span>${v}</span><small style="position:absolute;top:calc(100% + 9px);left:0;font-size:9px;color:#738a84">${esc(k.slice(5))}</small></div>`).join(''):`<p class="empty-block">${esc(t('Aucune demande de réservation enregistrée.'))}</p>`}
 }
-async function refresh(){try{state=await api('/snapshot');draw();$$('[data-api-state]').forEach(x=>x.textContent=t('CONNECTÉ'));const banner=$('[data-connection-banner]');if(banner){banner.className='connection-banner ok';banner.textContent=t('Production en direct · Registre sécurisé · Passerelle de paiement en ligne en mode démo (virement bancaire actif).')}}catch(err){const banner=$('[data-connection-banner]');if(banner){banner.className='connection-banner error';banner.textContent=err.message;}$$('[data-api-state]').forEach(x=>x.textContent=t('HORS LIGNE'));if(err.code===401)location.replace('/studio/')}}
+function liveBanner(){return t(state?.payment_gateway?.enabled?'Production en direct · Registre sécurisé · Paiement Mobile Money NOKASH actif.':'Production en direct · Registre sécurisé · Paiement en ligne non connecté (virement bancaire actif).')}
+async function refresh(){try{state=await api('/snapshot');draw();$$('[data-api-state]').forEach(x=>x.textContent=t('CONNECTÉ'));const banner=$('[data-connection-banner]');if(banner){banner.className='connection-banner ok';banner.textContent=liveBanner()}}catch(err){const banner=$('[data-connection-banner]');if(banner){banner.className='connection-banner error';banner.textContent=err.message;}$$('[data-api-state]').forEach(x=>x.textContent=t('HORS LIGNE'));if(err.code===401)location.replace('/studio/')}}
 function openReceiptModal(idOrRef){
   const b=(state?.bookings||[]).find(x=>x.id==idOrRef||x.reference===idOrRef);
   if(!b)return showToast(t('Réservation introuvable.'));
   const charges=(state?.charges||[]).filter(c=>c.booking_id==b.id||c.reference===b.reference);
   const start=new Date(b.checkin+'T00:00:00Z'),end=new Date(b.checkout+'T00:00:00Z');
   const n=Math.max(1,Math.round((end-start)/86400000))||1;
-  const rate=40000;
-  const staySubtotal=n*rate;
+  const baseRate=40000;
+  const stayAmount=b.estimate_xaf!=null&&Number(b.estimate_xaf)>0?Number(b.estimate_xaf):(n*baseRate);
+  const unitRate=Math.round(stayAmount/n);
+  const discountVal=Number(b.discount_xaf)||0;
+  const discountNote=discountVal>0?`<small style="display:block;color:#059669;">Remise appliquée : -${money(discountVal)}</small>`:'';
   const chargesTotal=charges.reduce((sum,c)=>sum+(Number(c.amount_xaf)||0),0);
-  const grandTotal=b.estimate_xaf?Number(b.estimate_xaf)+chargesTotal:staySubtotal+chargesTotal;
+  const grandTotal=stayAmount+chargesTotal;
   const todayStr=state?.today||new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Douala'}).format(new Date());
+
+  const paidNk=(state?.payments||[]).find(p=>(p.booking_id==b.id||p.booking_reference===b.reference)&&p.state==='paid');
+  const payLabel=paidNk?('NOKASH '+opLabel(paidNk.payment_method)+(paidNk.provider_transaction_id?' · '+paidNk.provider_transaction_id:'')):t('En attente (Mobile Money / Réception)');
+  const paidAmt=paidNk?Math.min(grandTotal,Number(paidNk.amount_xaf)||grandTotal):0;
+  const balanceDue=Math.max(0,grandTotal-paidAmt);
 
   const chargeRows=charges.length?charges.map(c=>`
     <tr style="border-bottom:1px solid #e2e8f0;">
@@ -69,7 +92,7 @@ function openReceiptModal(idOrRef){
           <div>
             <h2 style="margin:0;font-size:15pt;font-family:Georgia,serif;color:#0f172a;letter-spacing:0.02em;">SCI BLUE OCEAN</h2>
             <p style="margin:2px 0;font-size:8.5pt;color:#475569;">Résidence Hôtelière Miague · Bonapriso, Douala, Cameroun</p>
-            <small style="color:#64748b;font-size:8pt;">Service Réception & Facturation · Contact/WhatsApp: +62 812-9636-1446</small>
+            <small style="color:#64748b;font-size:8pt;">Service Réception & Facturation · Paiement Mobile Money NOKASH</small>
           </div>
         </div>
         <div style="text-align:right;">
@@ -106,23 +129,28 @@ function openReceiptModal(idOrRef){
         </thead>
         <tbody>
           <tr style="border-bottom:1px solid #e2e8f0;">
-            <td style="padding:6px 8px;">Hébergement - Studio Résidence Miague</td>
+            <td style="padding:6px 8px;">Hébergement - Studio Résidence Miague${discountNote}</td>
             <td style="padding:6px 8px;text-align:center;">${n}</td>
-            <td style="padding:6px 8px;text-align:right;">${money(rate)}</td>
-            <td style="padding:6px 8px;text-align:right;"><strong>${money(staySubtotal)}</strong></td>
+            <td style="padding:6px 8px;text-align:right;">${money(unitRate)}</td>
+            <td style="padding:6px 8px;text-align:right;"><strong>${money(stayAmount)}</strong></td>
           </tr>
           ${chargeRows}
           <tr style="border-top:1.5px solid #0f172a;font-weight:700;background:#f8fafc;">
             <td colspan="3" style="padding:8px;text-align:right;font-size:9.5pt;">TOTAL FACTURÉ :</td>
             <td style="padding:8px;text-align:right;font-size:10.5pt;color:#0f172a;">${money(grandTotal)}</td>
           </tr>
+          ${paidNk?`
           <tr style="font-weight:700;background:#f8fafc;">
-            <td colspan="3" style="padding:4px 8px;text-align:right;color:#059669;">RÈGLEMENT VALIDÉ (Virement Bancaire / Réception) :</td>
-            <td style="padding:4px 8px;text-align:right;color:#059669;">${money(grandTotal)}</td>
-          </tr>
+            <td colspan="3" style="padding:4px 8px;text-align:right;color:#059669;">RÈGLEMENT VALIDÉ (${esc(payLabel)}) :</td>
+            <td style="padding:4px 8px;text-align:right;color:#059669;">${money(paidAmt)}</td>
+          </tr>`:`
+          <tr style="font-weight:700;background:#f8fafc;">
+            <td colspan="3" style="padding:4px 8px;text-align:right;color:#b45309;">STATUT RÈGLEMENT :</td>
+            <td style="padding:4px 8px;text-align:right;color:#b45309;">${esc(payLabel)}</td>
+          </tr>`}
           <tr style="font-weight:700;background:#f8fafc;border-bottom:1px solid #cbd5e1;">
-            <td colspan="3" style="padding:4px 8px;text-align:right;color:#64748b;">SOLDE RESTANT DÛ :</td>
-            <td style="padding:4px 8px;text-align:right;color:#64748b;">0 FCFA</td>
+            <td colspan="3" style="padding:4px 8px;text-align:right;color:${balanceDue>0?'#0f172a':'#64748b'};">SOLDE RESTANT DÛ :</td>
+            <td style="padding:4px 8px;text-align:right;color:${balanceDue>0?'#0f172a':'#64748b'};">${money(balanceDue)}</td>
           </tr>
         </tbody>
       </table>
@@ -145,7 +173,7 @@ function openReceiptModal(idOrRef){
     </div>`;
 
   const d=$('[data-dialog]');if(!d)return;
-  $('[data-dialog-title]').textContent=t('Struk Penginapan / Reçu de séjour')+' · '+b.reference;
+  $('[data-dialog-title]').textContent=t('Reçu officiel de séjour')+' · '+b.reference;
   $('[data-dialog-body]').innerHTML=receiptHtml;
   d.showModal();
 }
@@ -159,6 +187,14 @@ function addCharge(){const options=(state?.bookings||[]).filter(x=>['confirmed',
 async function writeAction(btn){const action=btn.dataset.write;
  if(action==='settle')return showToast('Encaissement en ligne non connecté.');
  const id=Number(btn.dataset.id);if(!id)return;const types={confirm:'booking/transition',cancel:'booking/transition',checkin:'booking/transition',checkout:'booking/transition'};const isBooking=action in types;const isTask=action.startsWith('task-'),isMaintenance=action.startsWith('maintenance-');if(!isBooking&&!isTask&&!isMaintenance)return;const selectedRoom=action==='confirm'?$(`[data-room-select="${id}"]`)?.value||'':'';if(action==='confirm'&&!selectedRoom)return showToast('Choisir une chambre');const risky=['cancel','checkout'].includes(action);if(risky&&!confirm(t('Confirmer cette opération ?')))return;const currentBooking=(state?.bookings||[]).find(x=>x.id==id);const today=state?.today||new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Douala'}).format(new Date());const early=action==='checkin'&&currentBooking&&today&&currentBooking.checkin>today;if(early&&!confirm(I.locale==='en'?`The arrival date is in the future (${currentBooking.checkin}). Confirm early check-in?`:`La date d’arrivée est future (${currentBooking.checkin}). Confirmer le check-in anticipé ?`))return;btn.disabled=true;try{let endpoint,payload;if(isBooking){endpoint='/booking/transition';payload={id,action,...(action==='confirm'?{room_number:selectedRoom}:{}),...(early?{early_checkin_confirmed:true}:{})}}else if(isTask){endpoint='/task/update';payload={id,status:action.slice(5)}}else{endpoint='/maintenance/update';payload={id,status:action.slice(12)}}await api(endpoint,{method:'POST',body:payload});showToast(action==='checkin'&&early?'Check-in anticipé enregistré.':'Transition enregistrée. Aucun paiement réel exécuté.');await refresh()}catch(err){if(action==='checkin'&&(err.message||'').includes('explicit confirmation')){if(confirm(I.locale==='en'?'This reservation has a future arrival date. Do you want to confirm early check-in?':'Cette réservation est prévue pour une date ultérieure. Confirmer le check-in anticipé ?')){try{await api('/booking/transition',{method:'POST',body:{id,action:'checkin',early_checkin_confirmed:true}});showToast('Check-in anticipé enregistré.');await refresh();return;}catch(retryErr){showToast(retryErr.message);}}}else{showToast(err.message);}}finally{btn.disabled=false}}
+function nokashPayin(){const opts=(state?.bookings||[]).filter(x=>['confirmed','checked_in'].includes(x.status)&&!(state.payments||[]).some(p=>p.booking_id===x.id&&['paid','pending'].includes(p.state))).map(x=>`<option value="${x.id}">${esc(x.reference)} — ${esc(x.guest)}</option>`).join('');if(!opts)return showToast('Aucune réservation confirmée à encaisser.');const test=state.payment_gateway?.integration_mode?field('test_amount_xaf','Montant test XAF (200–1000, mode intégration)','number','500',false):'';modal('Encaisser via NOKASH Mobile Money',formWrap(`<label>${esc(t('Réservation'))}<select name="booking_id">${opts}</select></label>`+field('phone','Numéro Mobile Money','tel','')+`<label>${esc(t('Opérateur'))}<select name="payment_method"><option value="">Auto</option><option value="MTN_MOMO">MTN MoMo</option><option value="ORANGE_MONEY">Orange Money</option></select></label>`+test),async f=>{const body={booking_id:Number(f.booking_id),phone:f.phone,payment_method:f.payment_method};if(f.test_amount_xaf)body.test_amount_xaf=Number(f.test_amount_xaf);await api('/payments/nokash/payin',{method:'POST',body})})}
+
+function nokashPayout(){modal('Envoyer un payout NOKASH',formWrap(field('phone','Numéro bénéficiaire','tel','')+`<label>${esc(t('Opérateur'))}<select name="payment_method"><option value="MTN_MOMO">MTN MoMo</option><option value="ORANGE_MONEY">Orange Money</option></select></label>`+field('amount_xaf','Montant XAF','number','500')+field('reason','Motif (remboursement, etc.)','text','')),async f=>{await api('/payments/nokash/payout',{method:'POST',body:{phone:f.phone,payment_method:f.payment_method,amount_xaf:Number(f.amount_xaf),reason:f.reason}})})}
+
+async function nokashBalance(){const slot=$('[data-nokash-balance]');try{const r=await api('/payments/nokash/balance');const b=r.balance||{};if(slot){slot.hidden=false;slot.textContent=t('Solde NOKASH')+' : '+money(b.totalBalance)}}catch(err){showToast(err.message)}}
+
+async function nokashSync(body){try{const r=await api('/payments/nokash/sync',{method:'POST',body});showToast((r.intent?.state||r.payout?.state)==='paid'?'Paiement confirmé.':'Statut actualisé.');await refresh()}catch(err){showToast(err.message)}}
+
 function dateStamp(){const date=$('[data-date-now]');if(date)date.textContent=new Intl.DateTimeFormat(I.dateLocale,{timeZone:'Africa/Douala',day:'2-digit',month:'short',year:'numeric'}).format(new Date());const time=$('[data-local-time]');if(time)time.textContent='Douala · '+new Intl.DateTimeFormat(I.dateLocale,{timeZone:'Africa/Douala',hour:'2-digit',minute:'2-digit'}).format(new Date())}
 async function login(){const form=$('[data-studio-login]');if(!form)return;form.addEventListener('submit',async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(form));const out=$('[data-form-response]');const button=$('button[type=submit]',form);button.disabled=true;out.textContent='Vérification de la session locale…';try{const r=await api('/login',{method:'POST',body:data});session={csrf:r.csrf};location.href='/studio/dashboard/'}catch(err){out.textContent=err.message}finally{button.disabled=false}})}
 async function studio(){if(page==='login')return login();try{session=await api('/me');if(!session.views.includes(page)){location.replace('/studio/dashboard/');return;}}catch{location.replace('/studio/');return;}
@@ -172,6 +208,7 @@ if(!['housekeeping','manager'].includes(session.role))$$('[data-action="new-task
 if(!['maintenance','manager','reception'].includes(session.role))$$('[data-action="new-maintenance"]').forEach(x=>x.hidden=true);
 if(session.role==='finance'||session.role==='manager'){$('[data-table="folios"]')?.closest('.studio-panel')?.querySelector('.panel-heading')?.insertAdjacentHTML('beforeend',`<button class="studio-primary" data-action="add-charge">${esc(t('+ Charge'))}</button>`);}
 const shell=$('.studio-shell');const sidebar=$('.studio-sidebar');
+if(sidebar&&!$('[data-sidebar-close]',sidebar)){sidebar.insertAdjacentHTML('afterbegin',`<button type="button" class="sidebar-close-btn" data-sidebar-close aria-label="${esc(t('Fermer le menu'))}">×</button>`);}
 const isMobile=()=>window.innerWidth<=1024;
 const setSidebar=(collapsed)=>{
   if(isMobile()){sidebar?.classList.toggle('mobile-open',!collapsed);}
@@ -183,11 +220,13 @@ $('[data-studio-menu]')?.addEventListener('click',()=>{
   setSidebar(!isHidden);
 });
 $('[data-sidebar-close]')?.addEventListener('click',()=>setSidebar(true));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('[data-dialog]')?.open&&isMobile()&&sidebar?.classList.contains('mobile-open')){setSidebar(true);$('[data-studio-menu]')?.focus();}});
+document.addEventListener('click',e=>{if(isMobile()&&sidebar?.classList.contains('mobile-open')&&!e.target.closest('.studio-sidebar')&&!e.target.closest('[data-studio-menu]')){setSidebar(true);}});
 $('[data-dialog-close]')?.addEventListener('click',()=>$('[data-dialog]')?.close());
 $('[data-dialog]')?.addEventListener('click',e=>{if(e.target.hasAttribute('data-dialog'))e.target.close()});
-document.addEventListener('click',async e=>{const day=e.target.closest('[data-calendar-date]');if(day){showOccupiedDate(day.dataset.calendarDate);return}const write=e.target.closest('[data-write]');if(write){await writeAction(write);return}const control=e.target.closest('[data-action]');if(!control)return;switch(control.dataset.action){case 'print-report':window.print();return;case 'print-booking-receipt':openReceiptModal(control.dataset.id||control.dataset.ref);return;case 'print-receipt-dialog':document.body.classList.add('printing-receipt');window.print();setTimeout(()=>document.body.classList.remove('printing-receipt'),500);return;case 'refresh':return refresh();case 'new-booking':return newBooking();case 'new-task':return newTask();case 'new-maintenance':return newMaintenance();case 'add-charge':return addCharge();case 'month-prev':month.setMonth(month.getMonth()-1);return renderCalendar(state?.calendar_bookings||state?.bookings||[]);case 'month-next':month.setMonth(month.getMonth()+1);return renderCalendar(state?.calendar_bookings||state?.bookings||[]);case 'logout':try{await api('/logout',{method:'POST',body:{}})}finally{location.href='/studio/'};}});
+document.addEventListener('click',async e=>{const day=e.target.closest('[data-calendar-date]');if(day){showOccupiedDate(day.dataset.calendarDate);return}const write=e.target.closest('[data-write]');if(write){await writeAction(write);return}const control=e.target.closest('[data-action]');if(!control)return;switch(control.dataset.action){case 'print-report':window.print();return;case 'print-booking-receipt':openReceiptModal(control.dataset.id||control.dataset.ref);return;case 'print-receipt-dialog':document.body.classList.add('printing-receipt');window.print();setTimeout(()=>document.body.classList.remove('printing-receipt'),500);return;case 'refresh':return refresh();case 'new-booking':return newBooking();case 'new-task':return newTask();case 'new-maintenance':return newMaintenance();case 'add-charge':return addCharge();case 'nokash-payin':return nokashPayin();case 'nokash-payout':return nokashPayout();case 'nokash-balance':return nokashBalance();case 'sync-payment':return nokashSync({booking_id:Number(control.dataset.booking)});case 'sync-payout':return nokashSync({payout_id:Number(control.dataset.payout)});case 'month-prev':month.setMonth(month.getMonth()-1);return renderCalendar(state?.calendar_bookings||state?.bookings||[]);case 'month-next':month.setMonth(month.getMonth()+1);return renderCalendar(state?.calendar_bookings||state?.bookings||[]);case 'logout':try{await api('/logout',{method:'POST',body:{}})}finally{location.href='/studio/'};}});
 $('[data-filter-search]')?.addEventListener('input',draw);$('[data-filter-status]')?.addEventListener('change',draw);
-document.addEventListener('studio:localechange',event=>{sessionLabels();dateStamp();draw();const banner=$('[data-connection-banner]');if(banner?.classList.contains('ok'))banner.textContent=t('Production en direct · Registre sécurisé · Passerelle de paiement en ligne en mode démo (virement bancaire actif).');$$('[data-api-state]').forEach(x=>x.textContent=t(state?'CONNECTÉ':'HORS LIGNE'));const charge=$('[data-action="add-charge"]');if(charge)charge.textContent=t('+ Charge');if($('[data-dialog]')?.open)window.StudioI18n?.translateDynamic($('[data-dialog]'),event.detail.previous);});
+document.addEventListener('studio:localechange',event=>{sessionLabels();dateStamp();draw();const banner=$('[data-connection-banner]');if(banner?.classList.contains('ok'))banner.textContent=liveBanner();$$('[data-api-state]').forEach(x=>x.textContent=t(state?'CONNECTÉ':'HORS LIGNE'));const charge=$('[data-action="add-charge"]');if(charge)charge.textContent=t('+ Charge');if($('[data-dialog]')?.open)window.StudioI18n?.translateDynamic($('[data-dialog]'),event.detail.previous);});
 dateStamp();await refresh();}
 studio().catch(err=>{console.error(err);showToast(t('Erreur Studio :')+' '+err.message)});
 })();

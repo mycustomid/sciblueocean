@@ -9,6 +9,11 @@ services:
       - PORT=8766
       - ALLOW_DOCKER_INGRESS=1
       - OPERATIONS_DB_PATH=/app/data/operations.sqlite3
+      - NOKASH_ENABLED=${NOKASH_ENABLED:-NO}
+      - NOKASH_I_SPACE_KEY=${NOKASH_I_SPACE_KEY:-}
+      - NOKASH_APP_SPACE_KEY=${NOKASH_APP_SPACE_KEY:-}
+      - NOKASH_INTEGRATION_HEADER=${NOKASH_INTEGRATION_HEADER:-}
+      - NOKASH_CALLBACK_URL=${NOKASH_CALLBACK_URL:-}
     volumes:
       - ops_data:/app/data
     networks:

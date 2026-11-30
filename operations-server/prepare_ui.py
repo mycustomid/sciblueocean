@@ -24,6 +24,7 @@ def render_html(text, path):
         '/experience/assets/booking-v4.js': '/operations/booking.js',
         '/studio/pricing/pricing-admin.js': '/operations/pricing.js',
         'src="pricing-admin.js"': 'src="/operations/pricing.js"',
+        'SYSTÈME D\'EXPLOITATION EN PRODUCTION · RÉSIDENCE MIAGUE · PASSERELLE EN LIGNE SIMULÉE (VIREMENT BANCAIRE ACTIF)': 'SYSTÈME D\'EXPLOITATION EN PRODUCTION · RÉSIDENCE MIAGUE · PAIEMENT MOBILE MONEY NOKASH',
         'ENVIRONNEMENT DE DÉMONSTRATION · DONNÉES SYNTHÉTIQUES · AUCUNE TRANSACTION RÉELLE': 'OPÉRATIONS LOCALES · DONNÉES PERSISTANTES · ENCAISSEMENT EN LIGNE NON CONNECTÉ',
         'ENVIRONNEMENT DE DÉMONSTRATION': 'OPÉRATIONS LOCALES',
         'LOCAL DEMO': 'OPÉRATIONS LOCALES',

@@ -24,3 +24,14 @@
   [data-form-result]{display:block!important;font-size:11pt!important}
   [data-form-result] strong{font-size:14pt!important;color:#0f172a!important}
 }
+
+
+/* NOKASH Mobile Money checkout */
+.bo-gw-pill{display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:999px;background:#eef2ee;color:#12373a;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.bo-gw-pill[data-state=on]{background:#e1efe6;color:#1d5a3c}.bo-gw-pill[data-state=off]{background:#f6e9e4;color:#8a3d2f}
+.bo-pay-panel{margin:18px 0;padding:20px;border:1px solid #dce7df;border-radius:16px;background:#fff;color:#18383b;display:grid;gap:12px}.bo-pay-panel.is-paid{border-color:#7fb596;background:#eef7f1}.bo-pay-panel label{display:grid;gap:6px;font-size:13px;font-weight:600}.bo-pay-panel input{min-height:48px;padding:10px 14px;border:1px solid #c7d3cd;border-radius:12px;font-size:16px}.bo-pay-error{color:#8a3d2f;margin:0}
+.bo-op-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.bo-op-btn{min-height:48px;border:1px solid #c7d3cd;border-radius:12px;background:#fff;color:#12373a;font-weight:700;font-size:14px}.bo-op-btn[aria-pressed=true]{background:#12373a;border-color:#12373a;color:#fff}
+.bo-ussd-box{font:600 28px/1.2 Georgia,serif;color:#12373a;background:#f5f4f0;border-radius:12px;padding:14px;text-align:center;letter-spacing:.08em}
+.bo-pay-actions{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0}.bo-pay-actions .button{min-height:48px}
+.bo-pay-chip{display:inline-block;padding:4px 10px;border-radius:999px;background:#f3ece2;color:#7a5d30;font-size:11px;font-weight:700}.bo-pay-chip.is-paid{background:#dcefe3;color:#1d5a3c}.bo-pay-chip.is-failed,.bo-pay-chip.is-canceled,.bo-pay-chip.is-timeout{background:#f6e0da;color:#8a3d2f}
+.brand small,.inner-hero>p,.quiet{color:#4b615f!important}.inner-hero .eyebrow{color:#8b693d}.closing .eyebrow{color:#6f522c}
+@media(max-width:480px){.bo-op-grid{grid-template-columns:1fr}.bo-pay-panel{padding:16px}}
