@@ -1,0 +1,50 @@
+---
+import Icon from './Icon.astro';
+import SearchPill from './SearchPill.astro';
+import type { Lang } from '../data/listings';
+import { makeT, L } from '../i18n/strings';
+interface Props { lang: Lang; route: string; home?: boolean }
+const { lang, route, home = false } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const other: Lang = lang === 'fr' ? 'en' : 'fr';
+const at = (l: Lang) => L(l) + route;
+---
+<header class:list={['hdr', home && 'hdr--home']}>
+  <div class="wrap hdr-in">
+    <a class="brand" href={base} aria-label="SCI Blue Ocean">
+      <img src="/experience/assets/original-sci-logo.png" alt="" width="84" height="44" decoding="async" />
+      <b>BLUE OCEAN<small>{t('brand.tag')}</small></b>
+    </a>
+    <SearchPill lang={lang} variant={home ? 'large' : 'compact'} />
+    <div class="actions">
+      <a class="act-link" href={base + 'manage/'}>{t('nav.bookings')}</a>
+      <div class="rel">
+        <button type="button" class="lang-btn" data-lang aria-haspopup="true" aria-controls="lang-pop" aria-expanded="false" aria-label={t('nav.language')}>
+          <Icon name="globe" /> {lang.toUpperCase()} <Icon name="down" />
+        </button>
+        <div class="pop" id="lang-pop" hidden>
+          <a href={at('fr')} data-lang-link lang="fr" hreflang="fr" aria-current={lang === 'fr' ? 'true' : undefined}>Français</a>
+          <a href={at('en')} data-lang-link lang="en" hreflang="en" aria-current={lang === 'en' ? 'true' : undefined}>English</a>
+        </div>
+      </div>
+      <div class="rel">
+        <button type="button" class="menu-btn" data-menu aria-haspopup="true" aria-controls="menu-pop" aria-expanded="false" aria-label={t('nav.menu')}>
+          <Icon name="menu" />
+          <span class="avatar"><Icon name="user" /></span>
+        </button>
+        <nav class="pop" id="menu-pop" hidden aria-label={t('nav.menu')}>
+          <a class="strong" href={base + 'manage/'}><Icon name="calendar" /> {t('nav.bookings')}</a>
+          <a href={base + 'stays/'}><Icon name="home" /> {t('nav.stays')}</a>
+          <a href={base + 'monthly/'}><Icon name="calendar" /> {t('nav.monthly')}</a>
+          <a href={base + 'our-story/'}><Icon name="sparkle" /> {t('nav.story')}</a>
+          <a href={base + 'faq/'}><Icon name="info" /> {t('nav.faq')}</a>
+          <a href={base + 'app/'}><Icon name="phone" /> {t('nav.app')}</a>
+          <hr />
+          <a href={base + 'contact/'}><Icon name="send" /> {t('nav.contact')}</a>
+          <a href="/studio/"><Icon name="user" /> {t('nav.staff')}</a>
+        </nav>
+      </div>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,35 @@
+---
+import Icon from './Icon.astro';
+import type { Lang, Listing } from '../data/listings';
+import { makeT, L } from '../i18n/strings';
+import { small } from '../data/photo';
+interface Props { listing: Listing; lang: Lang; priority?: boolean; maxPhotos?: number }
+const { listing, lang, priority = false, maxPhotos = 5 } = Astro.props;
+const t = makeT(lang);
+const href = L(lang) + listing.path;
+const photos = listing.photos.slice(0, maxPhotos);
+const { residence, type } = listing;
+const facts = [t('card.upTo', { n: type.maxGuests }), residence.renders ? t('card.renders') : t('card.rooms', { n: residence.rooms })].join(' · ');
+---
+<article class="card" data-card data-id={listing.id} data-slug={listing.slug} data-code={residence.code} data-billing={type.billing} data-max={type.maxGuests} data-path={listing.path}>
+  <div class="card-media">
+    <span class="card-badge" data-badge>{type.billing === 'monthly' ? t('card.comingSoon') : t('card.openNow')}</span>
+    <button type="button" class="card-heart" data-heart aria-pressed="false" aria-label={t('card.save')}><Icon name="heart" /></button>
+    <div class="card-track" data-track>
+      {photos.map((p, i) => (
+        <a class="card-slide" data-link href={href} tabindex="-1" aria-hidden="true">
+          <img src={small(p.src)} srcset={`${small(p.src)} 640w, ${p.src} ${p.width}w`} sizes="(min-width:1440px) 22vw, (min-width:1024px) 30vw, (min-width:640px) 46vw, 92vw" width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={priority && i === 0 ? 'eager' : 'lazy'} fetchpriority={priority && i === 0 ? 'high' : 'auto'} decoding="async" />
+        </a>
+      ))}
+    </div>
+    {photos.length > 1 && <button type="button" class="card-arrow prev" data-prev aria-label={t('card.prev')}><Icon name="left" /></button>}
+    {photos.length > 1 && <button type="button" class="card-arrow next" data-next aria-label={t('card.next')}><Icon name="right" /></button>}
+    {photos.length > 1 && <div class="card-dots" data-dots aria-hidden="true">{photos.map((_, i) => <i class={i === 0 ? 'on' : ''} />)}</div>}
+  </div>
+  <div class="card-body">
+    <h3 class="card-title"><a data-link href={href}>{type.title[lang]}</a></h3>
+    <p class="card-sub">{type.subtitle[lang]}</p>
+    <p class="card-sub">{facts}</p>
+    <p class="card-price empty" data-price>{t('card.addDates')}</p>
+  </div>
+</article>

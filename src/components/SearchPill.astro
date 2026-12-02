@@ -1,0 +1,69 @@
+---
+import Icon from './Icon.astro';
+import { RESIDENCES, type Lang } from '../data/listings';
+import { makeT, L } from '../i18n/strings';
+interface Props { lang: Lang; variant?: 'large' | 'compact' }
+const { lang, variant = 'compact' } = Astro.props;
+const t = makeT(lang);
+const action = L(lang) + 'search/';
+---
+<form class:list={['sp', variant === 'large' && 'sp--large']} data-sp data-action={action} action={action} method="get" role="search" aria-label={t('sp.pillLabel')}>
+  <div class="sp-bar">
+    <button type="button" class="sp-seg" data-seg="where" aria-haspopup="dialog" aria-expanded="false">
+      <span class="sp-label">{t('sp.where')}</span>
+      <span class="sp-value empty" data-v="where">{t('sp.allResidences')}</span>
+    </button>
+    <button type="button" class="sp-seg" data-seg="when" aria-haspopup="dialog" aria-expanded="false">
+      <span class="sp-label">{t('sp.when')}</span>
+      <span class="sp-value empty" data-v="when">{t('sp.addDates')}</span>
+    </button>
+    <button type="button" class="sp-seg" data-seg="who" aria-haspopup="dialog" aria-expanded="false">
+      <span class="sp-label">{t('sp.who')}</span>
+      <span class="sp-value empty" data-v="who">{t('sp.addGuests')}</span>
+    </button>
+    <button type="submit" class="sp-go" aria-label={t('sp.search')}><Icon name="search" /></button>
+  </div>
+  <div class="sp-panel" hidden role="dialog" aria-label={t('sp.pillLabel')}>
+    <div class="sp-panel-head"><span>{t('sp.pillLabel')}</span><button type="button" class="icon-btn" data-sp-close aria-label={t('sp.close')}><Icon name="x" /></button></div>
+    <div class="sp-panel-body">
+      <section class="sp-sec" data-sec="where">
+        <button type="button" class="sp-sec-h" data-sec-h="where"><span>{t('sp.where')}</span><span class="val" data-sec-val="where"></span></button>
+        <div class="sp-sec-body">
+          <div class="where-list" role="radiogroup" aria-label={t('sp.pickResidence')}>
+            <button type="button" class="where-opt" role="radio" aria-checked="true" data-where-opt data-value="">
+              <span class="ph"><Icon name="pin" /></span>
+              <span><strong>{t('sp.allResidences')}</strong><small>Bonapriso, Douala</small></span>
+            </button>
+            {RESIDENCES.map((r) => (
+              <button type="button" class="where-opt" role="radio" aria-checked="false" data-where-opt data-value={r.slug}>
+                <img src={r.photos[0].src} width="52" height="52" alt="" loading="lazy" decoding="async" />
+                <span><strong>{r.name}</strong><small>{r.district[lang]}</small></span>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+      <section class="sp-sec" data-sec="when">
+        <button type="button" class="sp-sec-h" data-sec-h="when"><span>{t('sp.when')}</span><span class="val" data-sec-val="when"></span></button>
+        <div class="sp-sec-body"><div data-sp-cal></div></div>
+      </section>
+      <section class="sp-sec" data-sec="who">
+        <button type="button" class="sp-sec-h" data-sec-h="who"><span>{t('sp.who')}</span><span class="val" data-sec-val="who"></span></button>
+        <div class="sp-sec-body">
+          <div class="who-row">
+            <div><strong>{t('sp.guests')}</strong><small>{t('sp.guestsHint')}</small><br /><small>{t('sp.guestsHint2')}</small></div>
+            <div class="stepper">
+              <button type="button" data-who-minus aria-label={t('sp.removeGuest')}>−</button>
+              <output data-who-n aria-live="polite">2</output>
+              <button type="button" data-who-plus aria-label={t('sp.addGuest')}>+</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="sp-panel-foot">
+      <button type="button" class="link" data-sp-clear style="background:none;border:0;cursor:pointer">{t('sp.clearAll')}</button>
+      <button type="submit" class="btn btn-primary"><Icon name="search" /> {t('sp.search')}</button>
+    </div>
+  </div>
+</form>

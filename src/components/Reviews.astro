@@ -1,0 +1,18 @@
+---
+import type { Lang } from '../data/listings';
+import { REVIEWS } from '../data/reviews';
+import { makeT } from '../i18n/strings';
+interface Props { id: string; lang: Lang }
+const { id, lang } = Astro.props;
+const list = REVIEWS[id] ?? [];
+const t = makeT(lang);
+const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0;
+---
+{list.length > 0 && (
+  <section class="l-block reviews" aria-labelledby="reviews-h">
+    <h2 id="reviews-h">{t('l.reviews')} · {avg.toFixed(1)} ({list.length})</h2>
+    {list.map((r) => (
+      <article class="review"><b>{r.author}</b><small>{r.date}</small><p>{r.text[lang] ?? r.text.fr ?? r.text.en}</p></article>
+    ))}
+  </section>
+)}

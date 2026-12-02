@@ -1,0 +1,22 @@
+---
+import { ROUTES } from '../../routes';
+import HomeView from '../../views/HomeView.astro';
+import ListingView from '../../views/ListingView.astro';
+import SearchView from '../../views/SearchView.astro';
+
+export function getStaticPaths() {
+  const out = [];
+  for (const lang of ['fr', 'en'] as const) {
+    for (const route of ROUTES) {
+      const path = ((lang === 'en' ? 'en/' : '') + route).replace(/\/$/, '') || undefined;
+      out.push({ params: { path }, props: { lang, route } });
+    }
+  }
+  return out;
+}
+const { lang, route } = Astro.props;
+---
+{route === '' && <HomeView lang={lang} />}
+{route === 'search/' && <SearchView lang={lang} />}
+{route === 'stays/' && <HomeView lang={lang} variant="stays" />}
+{route.startsWith('stays/') && route !== 'stays/' && <ListingView lang={lang} slug={route.split('/')[1]} />}

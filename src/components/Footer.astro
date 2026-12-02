@@ -1,0 +1,43 @@
+---
+import type { Lang } from '../data/listings';
+import { makeT, L } from '../i18n/strings';
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = makeT(lang);
+const b = L(lang);
+---
+<footer class="ftr">
+  <div class="wrap ftr-grid">
+    <div class="ftr-brand">
+      <img src="/experience/assets/original-sci-logo.png" alt="SCI Blue Ocean" width="120" height="60" loading="lazy" decoding="async" />
+      <h3>{t('f.tagline')}</h3>
+      <p>{t('f.about')}</p>
+    </div>
+    <div>
+      <h3>{t('f.explore')}</h3>
+      <a href={b + 'stays/'}>{t('nav.stays')}</a>
+      <a href={b + 'monthly/'}>{t('nav.monthly')}</a>
+      <a href={b + 'bonapriso/'}>{t('nav.bonapriso')}</a>
+      <a href={b + 'our-story/'}>{t('nav.story')}</a>
+      <a href={b + 'journal/'}>{t('nav.journal')}</a>
+    </div>
+    <div>
+      <h3>{t('f.stay')}</h3>
+      <a href={b + 'manage/'}>{t('nav.bookings')}</a>
+      <a href={b + 'payment/'}>{t('nav.payment')}</a>
+      <a href={b + 'app/'}>{t('nav.app')}</a>
+      <a href={b + 'faq/'}>{t('nav.faq')}</a>
+      <a href={b + 'policies/'}>{t('nav.policies')}</a>
+    </div>
+    <div>
+      <h3>{t('f.contact')}</h3>
+      <span>Bonapriso, Douala<br />Cameroon</span>
+      <a href={b + 'contact/'}>{t('nav.contact')}</a>
+      <a href="https://www.google.com/maps/search/?api=1&query=Bonapriso+Douala+Cameroon" target="_blank" rel="noopener noreferrer">{t('f.maps')}</a>
+    </div>
+  </div>
+  <div class="wrap ftr-base">
+    <span>{t('f.rights')}</span>
+    <span><a href="/studio/">{t('f.staff')}</a></span>
+  </div>
+</footer>

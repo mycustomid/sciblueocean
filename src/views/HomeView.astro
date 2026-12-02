@@ -1,0 +1,73 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ListingCard from '../components/ListingCard.astro';
+import { listingsFrom, type Lang } from '../data/listings';
+import { loadResidences } from '../data/room-types-adapter';
+import { makeT, L } from '../i18n/strings';
+
+interface Props { lang: Lang; variant?: 'home' | 'stays' }
+const { lang, variant = 'home' } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const listings = listingsFrom(await loadResidences());
+const home = variant === 'home';
+const title = home
+  ? lang === 'fr' ? 'Blue Ocean Collection · Séjours à Bonapriso, Douala' : 'Blue Ocean Collection · Stays in Bonapriso, Douala'
+  : lang === 'fr' ? 'Nos résidences à Bonapriso, Douala · SCI Blue Ocean' : 'Our residences in Bonapriso, Douala · SCI Blue Ocean';
+const description = lang === 'fr'
+  ? 'Studios à la nuit et séjours mensuels à Bonapriso, Douala. Choisissez vos dates, voyez le tarif en direct, envoyez une demande et réglez par Mobile Money après confirmation.'
+  : 'Studios by the night and monthly stays in Bonapriso, Douala. Choose your dates, see the live rate, send a request and pay by Mobile Money once confirmed.';
+const org = {
+  '@context': 'https://schema.org',
+  '@type': 'LodgingBusiness',
+  name: 'SCI Blue Ocean · Blue Ocean Collection',
+  url: 'https://sciblueocean.com/',
+  logo: 'https://sciblueocean.com/experience/assets/original-sci-logo.png',
+  image: 'https://sciblueocean.com/experience/assets/miague-hero.webp',
+  address: { '@type': 'PostalAddress', addressLocality: 'Douala', addressRegion: 'Littoral', addressCountry: 'CM', areaServed: 'Bonapriso' },
+  currenciesAccepted: 'XAF',
+  paymentAccepted: 'Mobile Money (MTN MoMo, Orange Money)',
+  knowsLanguage: ['fr', 'en'],
+};
+const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'SCI Blue Ocean', url: 'https://sciblueocean.com/', inLanguage: lang };
+---
+<Base lang={lang} route={home ? '' : 'stays/'} title={title} description={description} page={home ? 'home' : 'stays'} home={home} jsonld={home ? [org, site] : [org]}>
+  <div class="chips-bar">
+    <div class="wrap">
+      <div class="chips" role="group" aria-label={t('chip.row')}>
+        <button type="button" class="chip" data-chip="all" aria-pressed="true"><Icon name="home" /> {t('chip.all')}</button>
+        <button type="button" class="chip" data-chip="nightly" aria-pressed="false"><Icon name="clock" /> {t('chip.nightly')}</button>
+        <button type="button" class="chip" data-chip="monthly" aria-pressed="false"><Icon name="calendar" /> {t('chip.monthly')}</button>
+        {listings.map((l) => <button type="button" class="chip" data-chip={'res:' + l.slug} aria-pressed="false">{l.residence.name}</button>)}
+        <button type="button" class="chip" data-chip="saved" aria-pressed="false"><Icon name="heart" /> {t('chip.saved')}</button>
+      </div>
+    </div>
+  </div>
+
+  <section class="wrap" style="padding-block:8px 24px">
+    <div class="page-head">
+      <h1 data-home-count>{t('home.countN', { n: listings.length })}</h1>
+      <span class="price-note"><Icon name="tag" /> {t('home.pricesNote')}</span>
+    </div>
+    <div class="grid-cards" data-grid style="margin-top:12px">
+      {listings.map((l, i) => <ListingCard listing={l} lang={lang} priority={i === 0} />)}
+    </div>
+    <p class="note" data-empty hidden style="margin-top:20px"></p>
+  </section>
+
+  {home && (
+    <section class="wrap section">
+      <h2>{t('home.whyTitle')}</h2>
+      <div class="steps">
+        <div class="step"><b>1</b><h3>{t('home.step1')}</h3><p>{t('home.step1t')}</p></div>
+        <div class="step"><b>2</b><h3>{t('home.step2')}</h3><p>{t('home.step2t')}</p></div>
+        <div class="step"><b>3</b><h3>{t('home.step3')}</h3><p>{t('home.step3t')}</p></div>
+      </div>
+    </section>
+  )}
+
+  <script>
+    import '../scripts/entry-home.ts';
+  </script>
+</Base>

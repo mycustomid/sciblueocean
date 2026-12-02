@@ -1,0 +1,92 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ListingCard from '../components/ListingCard.astro';
+import SchematicMap from '../components/SchematicMap.astro';
+import { AMENITIES, listingsFrom, RESIDENCES, type Lang } from '../data/listings';
+import { loadResidences } from '../data/room-types-adapter';
+import { makeT } from '../i18n/strings';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = makeT(lang);
+const listings = listingsFrom(await loadResidences());
+const amenityIds = [...new Set(listings.flatMap((l) => l.type.amenities))];
+// Schematic positions only: the map is not to scale and implies no real geography.
+const pos: Record<string, [number, number]> = { miague: [46, 44], ebene: [64, 60], amara: [32, 62] };
+const title = lang === 'fr' ? 'Rechercher un séjour à Bonapriso, Douala · SCI Blue Ocean' : 'Search stays in Bonapriso, Douala · SCI Blue Ocean';
+const description = lang === 'fr'
+  ? 'Choisissez vos dates et voyez en direct le tarif de votre séjour à Bonapriso, Douala. Montant final confirmé par l’équipe.'
+  : 'Choose your dates and see the live rate for your stay in Bonapriso, Douala. Final amount confirmed by the team.';
+---
+<Base lang={lang} route="search/" title={title} description={description} page="search" noindex>
+  <div class="wrap">
+    <div class="page-head">
+      <h1 data-count>{t('search.resultsN', { n: listings.length })}</h1>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <span class="price-note"><Icon name="tag" /> {t('search.priceNote')}</span>
+        <button type="button" class="pill-btn" data-open-filters><Icon name="sliders" /> <span data-filters-label>{t('search.filters')}</span></button>
+      </div>
+    </div>
+    <div class="split" data-split>
+      <div class="list-col">
+        <div class="grid-cards" data-grid>
+          {listings.map((l, i) => <ListingCard listing={l} lang={lang} priority={i === 0} />)}
+        </div>
+        <div class="note" data-empty hidden style="margin-top:20px">
+          <p style="color:var(--color-ink)">{t('search.empty')}</p>
+          <p>{t('sp.guestsHint2')}</p>
+          <button type="button" class="btn btn-line" style="margin-top:12px" data-reset-filters>{t('search.reset')}</button>
+        </div>
+      </div>
+      <div class="map-col">
+        <div class="map" data-map aria-label={t('search.mapTitle')} role="group">
+          <SchematicMap />
+          {listings.map((l) => (
+            <button type="button" class="map-pin" data-pin={l.id} style={`left:${pos[l.slug][0]}%;top:${pos[l.slug][1]}%`}>
+              <span data-pin-text>{l.residence.name.replace('Résidence ', '')}</span>
+            </button>
+          ))}
+          <div class="map-label"><span><strong>{t('search.mapTitle')}</strong> · {t('search.mapNote')}</span><a class="link" href="https://www.google.com/maps/search/?api=1&query=Bonapriso+Douala+Cameroon" target="_blank" rel="noopener noreferrer">{t('search.openMaps')} ↗</a></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button type="button" class="map-toggle" data-map-toggle aria-pressed="false"><Icon name="map" /> <span data-map-toggle-label>{t('search.showMap')}</span></button>
+
+  <dialog class="sheet" data-filters aria-labelledby="flt-t">
+    <div class="sheet-h"><button type="button" class="icon-btn" data-close aria-label={t('c.close')}><Icon name="x" /></button><h2 id="flt-t">{t('search.filters')}</h2><span style="width:40px"></span></div>
+    <div class="sheet-b">
+      <div class="filter-group">
+        <h3>{t('search.typeOfStay')}</h3>
+        <label class="check"><input type="radio" name="f-type" value="all" checked /> {t('chip.all')}</label>
+        <label class="check"><input type="radio" name="f-type" value="nightly" /> {t('chip.nightly')}</label>
+        <label class="check"><input type="radio" name="f-type" value="monthly" /> {t('chip.monthly')}</label>
+      </div>
+      <div class="filter-group">
+        <h3>{t('search.residence')}</h3>
+        <label class="check"><input type="radio" name="f-res" value="" checked /> {t('sp.allResidences')}</label>
+        {RESIDENCES.map((r) => <label class="check"><input type="radio" name="f-res" value={r.slug} /> {r.name}</label>)}
+      </div>
+      <div class="filter-group">
+        <h3>{t('search.guestsMin')}</h3>
+        <div class="who-row" style="min-width:0">
+          <div><small style="color:var(--color-muted)">{t('sp.guestsHint')}</small></div>
+          <div class="stepper"><button type="button" data-f-minus aria-label={t('sp.removeGuest')}>−</button><output data-f-guests aria-live="polite">2</output><button type="button" data-f-plus aria-label={t('sp.addGuest')}>+</button></div>
+        </div>
+      </div>
+      <div class="filter-group">
+        <h3>{t('search.amenities')}</h3>
+        {amenityIds.map((id) => <label class="check"><input type="checkbox" name="f-am" value={id} /> {AMENITIES[id].label[lang]}</label>)}
+      </div>
+      <div class="filter-group" style="border-bottom:0">
+        <label class="check"><input type="checkbox" name="f-open" /> {t('search.onlyAvailable')}</label>
+      </div>
+    </div>
+    <div class="sheet-f"><button type="button" class="txt" data-reset-filters>{t('search.reset')}</button><button type="button" class="btn btn-primary" data-apply-filters>{t('search.apply')}</button></div>
+  </dialog>
+
+  <script>
+    import '../scripts/entry-search.ts';
+  </script>
+</Base>

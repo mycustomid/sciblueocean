@@ -1,0 +1,205 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import ListingCard from '../components/ListingCard.astro';
+import Reviews from '../components/Reviews.astro';
+import SchematicMap from '../components/SchematicMap.astro';
+import { AMENITIES, listingsFrom, residenceBySlug, type Lang } from '../data/listings';
+import { small } from '../data/photo';
+import { makeT, L } from '../i18n/strings';
+
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const residence = residenceBySlug(slug)!;
+const all = listingsFrom();
+const listing = all.find((l) => l.slug === slug)!;
+const type = listing.type;
+const monthly = type.billing === 'monthly';
+const photos = listing.photos;
+const shown = photos.slice(0, 5);
+const VISIBLE_AMENITIES = 8;
+const amenities = type.amenities.map((id) => AMENITIES[id]);
+const others = all.filter((l) => l.slug !== slug);
+const subtitle = monthly ? t('l.subtitleMonthly', { name: residence.name }) : t('l.subtitleMiague');
+const facts = monthly ? t('l.factsMonthly', { n: residence.rooms }) : t('l.factsMiague');
+const pageTitle = `${type.title[lang]} · ${residence.name} · SCI Blue Ocean`;
+const description = `${residence.description[0][lang]}`.slice(0, 200);
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'LodgingBusiness',
+  name: residence.name,
+  description: residence.description.map((d) => d[lang]).join(' '),
+  url: `https://sciblueocean.com${base}${listing.path}`,
+  image: photos.map((p) => `https://sciblueocean.com${p.src}`),
+  address: { '@type': 'PostalAddress', addressLocality: 'Douala', addressRegion: 'Littoral', addressCountry: 'CM', areaServed: 'Bonapriso' },
+  numberOfRooms: residence.rooms,
+  checkinTime: '14:00',
+  checkoutTime: '12:00',
+  currenciesAccepted: 'XAF',
+  paymentAccepted: 'Mobile Money (MTN MoMo, Orange Money)',
+  amenityFeature: amenities.map((a) => ({ '@type': 'LocationFeatureSpecification', name: a.label[lang], value: true })),
+  parentOrganization: { '@type': 'Organization', name: 'SCI Blue Ocean', url: 'https://sciblueocean.com/' },
+};
+const breadcrumb = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Blue Ocean', item: `https://sciblueocean.com${base}` },
+    { '@type': 'ListItem', position: 2, name: t('nav.stays'), item: `https://sciblueocean.com${base}stays/` },
+    { '@type': 'ListItem', position: 3, name: residence.name, item: `https://sciblueocean.com${base}${listing.path}` },
+  ],
+};
+---
+<Base lang={lang} route={listing.path} title={pageTitle} description={description} page="listing" image={photos[0].src} jsonld={[ld, breadcrumb]} mobileBar>
+  <div class="wrap-narrow" data-listing-root data-id={listing.id} data-slug={slug} data-code={residence.code} data-billing={type.billing} data-max={type.maxGuests} data-title={type.title[lang]}>
+    <div class="l-title">
+      <h1>{type.title[lang]} · {residence.name}</h1>
+      <div class="l-actions">
+        <button type="button" data-share><Icon name="share" /> {t('l.share')}</button>
+        <button type="button" data-save aria-pressed="false"><Icon name="heart" /> <span data-save-label>{t('l.save')}</span></button>
+      </div>
+    </div>
+
+    <div class="mosaic" data-count={shown.length}>
+      {shown.map((p, i) => (
+        <button type="button" class={`m${i}`} data-open-gallery={i} aria-label={`${t('l.photos')} ${i + 1}/${photos.length}: ${p.alt[lang]}`}>
+          <img src={i === 0 ? p.src : small(p.src)} width={i === 0 ? p.width : 640} height={i === 0 ? p.height : Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" />
+        </button>
+      ))}
+      <button type="button" class="show-all" data-open-gallery="0"><Icon name="dots" /> {t('l.showAllPhotos')}</button>
+    </div>
+    <div class="m-carousel">
+      <div class="card-track" data-mtrack>
+        {shown.map((p, i) => (
+          <div class="card-slide"><img src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" /></div>
+        ))}
+      </div>
+      <button type="button" class="open" data-open-gallery="0" aria-label={t('l.showAllPhotos')}></button>
+      <span class="count" data-mcount aria-hidden="true">1 / {shown.length}</span>
+    </div>
+
+    <div class="l-grid">
+      <div class="l-main">
+        <section class="l-block l-sub">
+          <h2>{subtitle}</h2>
+          <p>{facts}</p>
+          {residence.renders && <p class="note" style="margin-top:14px">{t('l.rendersNote')}</p>}
+        </section>
+
+        <section class="l-block">
+          <div class="host-row">
+            <img src="/experience/assets/original-sci-logo.png" alt="" width="48" height="48" loading="lazy" decoding="async" />
+            <div><strong>{t('l.managedBy')}</strong><span style="color:var(--color-muted)">{t('l.managedByText')}</span></div>
+          </div>
+        </section>
+
+        <section class="l-block">
+          <ul class="hl">
+            {residence.highlights.map((h) => (
+              <li><Icon name={h.icon} /><div><strong>{h.title[lang]}</strong><span>{h.text[lang]}</span></div></li>
+            ))}
+          </ul>
+        </section>
+
+        <section class="l-block prose">
+          <h2>{t('l.aboutPlace')}</h2>
+          {residence.description.map((d) => <p>{d[lang]}</p>)}
+        </section>
+
+        <section class="l-block">
+          <h2>{t('l.offers')}</h2>
+          <ul class="amen-grid">
+            {amenities.slice(0, VISIBLE_AMENITIES).map((a) => <li><Icon name={a.icon} /> {a.label[lang]}</li>)}
+          </ul>
+          {amenities.length > VISIBLE_AMENITIES && (
+            <button type="button" class="btn btn-line" style="margin-top:24px" data-open-amenities>{t('l.showAllAmenities', { n: amenities.length })}</button>
+          )}
+        </section>
+
+        <section class="l-block" id="availability">
+          <h2>{t('l.availability')}</h2>
+          <p style="margin-bottom:16px">{t('l.availabilityHelp')}</p>
+          <div data-inline-cal></div>
+        </section>
+
+        <section class="l-block">
+          <h2>{t('l.location')}</h2>
+          <div class="l-map">
+            <SchematicMap />
+            <div class="map-pin on" style="left:50%;top:48%"><Icon name="pin" /> Bonapriso</div>
+          </div>
+          <p style="margin-top:14px;color:var(--color-ink)">{t('l.locationText')}</p>
+          <p style="margin-top:6px">{t('l.address')}</p>
+          <a class="link" style="display:inline-block;margin-top:10px" href="https://www.google.com/maps/search/?api=1&query=Bonapriso+Douala+Cameroon" target="_blank" rel="noopener noreferrer">{t('search.openMaps')} ↗</a>
+        </section>
+
+        <Reviews id={listing.id} lang={lang} />
+
+        <section class="l-block">
+          <h2>{t('l.things')}</h2>
+          <div class="facts">
+            <div><h3>{t('l.houseTimes')}</h3><p>{t('l.checkinFrom')}<br />{t('l.checkoutBy')}</p><p style="margin-top:8px;font-size:14px">{t('l.lateNote')}</p></div>
+            <div><h3>{t('l.requestFlow')}</h3><p>{t('l.requestFlowText')}</p></div>
+            <div><h3>{t('l.cancellation')}</h3><p>{t('l.cancellationText')}</p><a class="link" href={base + 'policies/'}>{t('l.policiesLink')}</a></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="book-col" aria-label={t('b.requestBtn')}>
+        <div class="book-sticky">
+          <div class="book-card" data-book>
+            <div class="book-price empty" data-bk-price>{t('b.addDates')}</div>
+            <div class="book-fields" data-bk-fields>
+              <button type="button" class="bf" data-bf="checkin"><small>{monthly ? t('b.start') : t('b.checkin')}</small><span class="empty" data-bf-v="checkin">{t('b.addDate')}</span></button>
+              <button type="button" class="bf" data-bf="checkout"><small>{monthly ? t('b.end') : t('b.checkout')}</small><span class="empty" data-bf-v="checkout">{t('b.addDate')}</span></button>
+              <label class="bf full"><small>{t('b.guests')}</small>
+                <select data-bk-guests aria-label={t('b.guests')}>
+                  {Array.from({ length: type.maxGuests }, (_, i) => i + 1).map((n) => <option value={n} selected={n === type.maxGuests}>{n === 1 ? t('b.guests1') : t('b.guestsN', { n })}</option>)}
+                </select>
+              </label>
+            </div>
+            <div class="quote-msg" data-bk-msg aria-live="polite"></div>
+            <a class="btn btn-primary btn-block" data-bk-cta href={base + (monthly ? 'booking/monthly/' : 'booking/') + '?property=' + slug}>{t('b.reserve')}</a>
+            <p class="book-center" data-bk-note>{t('b.noCharge')}</p>
+            <p class="book-center" style="margin-top:-6px;font-size:13px">{t('b.requestNote')}</p>
+            <div class="quote-lines" data-bk-lines hidden></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  {others.length > 0 && (
+    <section class="wrap section" style="padding-top:24px">
+      <h2>{t('l.otherStays')}</h2>
+      <div class="grid-cards">
+        {others.map((l) => <ListingCard listing={l} lang={lang} />)}
+      </div>
+    </section>
+  )}
+
+  <div class="mbar" data-mbar>
+    <div class="mp"><strong data-mb-price>{t('b.pickDatesMobile')}</strong><button type="button" data-mb-dates>{t('b.addDates')}</button></div>
+    <a class="btn btn-primary" data-mb-cta href={base + (monthly ? 'booking/monthly/' : 'booking/') + '?property=' + slug}>{t('b.reserveShort')}</a>
+  </div>
+
+  <dialog class="sheet gallery" data-gallery aria-labelledby="gal-t">
+    <div class="gal-top"><button type="button" class="icon-btn" data-close aria-label={t('l.closeGallery')}><Icon name="x" /></button><h2 id="gal-t" style="font-size:16px">{type.title[lang]} · {t('l.photos')}</h2><span style="width:40px"></span></div>
+    <div class="gal-list">
+      {photos.map((p, i) => (
+        <figure data-gal-item={i}><img src={p.src} width={p.width} height={p.height} alt={p.alt[lang]} loading="lazy" decoding="async" /><figcaption>{i + 1} / {photos.length} · {p.alt[lang]}</figcaption></figure>
+      ))}
+    </div>
+  </dialog>
+
+  <dialog class="sheet" data-amenities aria-labelledby="am-t">
+    <div class="sheet-h"><button type="button" class="icon-btn" data-close aria-label={t('c.close')}><Icon name="x" /></button><h2 id="am-t">{t('l.amenitiesTitle')}</h2><span style="width:40px"></span></div>
+    <div class="sheet-b"><ul class="amen-list">{amenities.map((a) => <li><Icon name={a.icon} /> {a.label[lang]}</li>)}</ul></div>
+  </dialog>
+
+  <script>
+    import '../scripts/entry-listing.ts';
+  </script>
+</Base>
