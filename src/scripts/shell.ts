@@ -1,6 +1,7 @@
 // Shell behaviour shared by every guest page.
 import { $, $$, savedIds } from './core';
 import { initPill } from './pill';
+import { initHeaderMotion, initMotion } from './motion';
 
 function wirePopover(btnSel: string) {
   $$(btnSel).forEach((btn) => {
@@ -29,14 +30,11 @@ export function initShell() {
     const setH = () => document.documentElement.style.setProperty('--hdr-h', hdr.offsetHeight + 'px');
     setH();
     new ResizeObserver(setH).observe(hdr);
-    if (hdr.classList.contains('hdr--home')) {
-      const onScroll = () => hdr.classList.toggle('is-scrolled', window.scrollY > 24);
-      onScroll();
-      addEventListener('scroll', onScroll, { passive: true });
-    }
+    initHeaderMotion(hdr);
   }
   const paintSaved = () => $$('[data-saved-count]').forEach((el) => { const n = savedIds().length; el.textContent = String(n); el.hidden = n === 0; });
   paintSaved();
   document.addEventListener('bo:saved', paintSaved);
   initPill();
+  initMotion();
 }

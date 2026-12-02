@@ -102,11 +102,33 @@ a { color: inherit; text-decoration: none; }
 }
 @media (min-width: 768px) and (max-width: 1099px) { .brand b { display: none; } }
 
-/* home: large pill under the logo until the page scrolls */
+/* home, >= 768px: the search pill hangs under the logo row and docks into it while the page scrolls.
+   The header keeps ONE constant layout height (a single row). Everything that changes with the scroll position is
+   a transform or an out-of-flow box driven by three custom properties written by motion.ts:
+     --p = clamp(scrollY / --hdr-e)      linear, so the pill rises exactly as fast as the page
+     --q = smoothstep(p) = p^2 (3 - 2p)   eased, drives the morph of the pill
+     --s = clamp(scrollY / 48)            header shadow
+   Previously the header changed height at scrollY = 24, which moved the page and pushed scrollY back below 24:
+   an endless collapse / expand loop that made the page impossible to scroll past the top. */
+.hdr { --s: 0; box-shadow: 0 8px 20px -14px rgba(16, 47, 70, calc(var(--s) * .45)); }
 @media (min-width: 768px) {
-  .hdr--home .hdr-in { grid-template-columns: 1fr auto 1fr; grid-template-areas: "brand . actions" "pill pill pill"; }
-  .hdr--home:not(.is-scrolled) .hdr-in { padding-bottom: 20px; }
-  .hdr--home.is-scrolled .hdr-in { grid-template-areas: "brand pill actions"; }
+  body:has(> .hdr--home) { --hdr-hang: 82px; }
+  .hdr--home { --p: 0; --q: 0; --hdr-e: 52px; }
+  .hdr--home .hdr-in { grid-template-columns: 1fr auto 1fr; grid-template-areas: "brand pill actions"; padding-block: 12px; }
+  .hdr--home .sp { width: 0; height: 48px; justify-self: center; }
+  .hdr--home .sp--large .sp-bar {
+    position: absolute; left: 50%; top: 0; width: max-content; z-index: 2;
+    translate: -50% calc((1 - var(--p)) * var(--hdr-e));
+    min-height: calc(48px + 20px * (1 - var(--q)));
+    padding: calc(4px + 2px * (1 - var(--q))) calc(4px + 2px * (1 - var(--q))) calc(4px + 2px * (1 - var(--q))) calc(6px + 4px * (1 - var(--q)));
+    box-shadow: 0 2px 12px rgba(18, 55, 58, calc(.1 + .08 * (1 - var(--q))));
+    will-change: translate;
+  }
+  /* white backdrop of the hanging part: fades with p and never takes part in layout */
+  .hdr--home::before { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: var(--hdr-hang); background: #fff; border-bottom: 1px solid var(--color-line); opacity: calc(1 - var(--p)); pointer-events: none; }
+  /* the page starts below the hanging part, then it simply scrolls up under the docked header */
+  .hdr--home ~ main { padding-top: var(--hdr-hang); }
+  .hdr--home .sp-panel { top: calc((1 - var(--p)) * var(--hdr-e) + 48px + 20px * (1 - var(--q)) + 12px); }
 }
 
 /* ------------------------------------------------------------ search pill */
@@ -156,11 +178,13 @@ a { color: inherit; text-decoration: none; }
   .sp--large .sp-seg[data-seg="when"] { width: 260px; }
   .sp--large .sp-seg[data-seg="who"] { width: 220px; }
   .sp--large .sp-go { width: 54px; height: 54px; }
-  .hdr--home.is-scrolled .sp--large .sp-label { display: none; }
-  .hdr--home.is-scrolled .sp--large .sp-bar { min-height: 48px; padding: 4px 4px 4px 6px; }
-  .hdr--home.is-scrolled .sp--large .sp-seg { padding: 6px 14px; }
-  .hdr--home.is-scrolled .sp--large .sp-seg[data-seg] { width: auto; }
-  .hdr--home.is-scrolled .sp--large .sp-go { width: 40px; height: 40px; }
+  /* morph large -> compact, linear in q (q = 0: large, q = 1: compact) */
+  .hdr--home .sp--large .sp-label { display: block; height: calc(14.4px * (1 - var(--q))); opacity: calc(1 - var(--q) * 1.7); overflow: hidden; }
+  .hdr--home .sp--large .sp-seg { padding: calc(6px + 6px * (1 - var(--q))) calc(14px + 10px * (1 - var(--q))); }
+  .hdr--home .sp--large .sp-seg[data-seg="where"] { width: calc(190px + 70px * (1 - var(--q))); }
+  .hdr--home .sp--large .sp-seg[data-seg="when"] { width: calc(200px + 60px * (1 - var(--q))); }
+  .hdr--home .sp--large .sp-seg[data-seg="who"] { width: calc(160px + 60px * (1 - var(--q))); }
+  .hdr--home .sp--large .sp-go { width: calc(40px + 14px * (1 - var(--q))); height: calc(40px + 14px * (1 - var(--q))); }
 }
 
 /* mobile sheet */
@@ -600,3 +624,30 @@ body.has-mbar { padding-bottom: 84px; }
 .rt-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 4px 0 0; padding: 0; list-style: none; }
 .rt-chips li { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; border: 1px solid #e4e1db; border-radius: 999px; }
 .rt-chips svg { width: 14px; height: 14px; }
+
+/* ------------------------------------------------------------ motion
+   Curves: --ease-out = cubic-bezier(.22, 1, .36, 1) (fast start, long soft landing, close to easeOutQuint).
+   Durations follow distance: 18 px of travel -> 420 + 8 * sqrt(18) ~= 454 ms; opacity runs shorter (.6 of that)
+   so the element is readable before it has finished moving. Stagger: 55 ms per step, 5 steps max (motion.ts). */
+:root { --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-io: cubic-bezier(.65, 0, .35, 1); }
+.rv { opacity: 0; transform: translate3d(0, 18px, 0); will-change: opacity, transform; }
+.rv.rv-soft { transform: translate3d(0, 8px, 0); }
+.rv.is-in { opacity: 1; transform: none; transition: opacity 280ms ease-out var(--d, 0ms), transform 454ms var(--ease-out) var(--d, 0ms); }
+img { transition: opacity 420ms ease-out; }
+img.img-wait { opacity: 0; }
+@media (hover: hover) and (pointer: fine) {
+  .card-slide img { transition: transform 700ms var(--ease-out), opacity 420ms ease-out; }
+  .card:hover .card-slide img { transform: scale(1.035); }
+  .rt-card { transition: transform 320ms var(--ease-out), box-shadow 320ms ease-out; }
+  .rt-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px -18px rgba(16, 47, 70, .35); }
+}
+.btn, .sp-go, .card-heart, .icon-btn { transition: transform 160ms var(--ease-out), background-color 160ms ease-out, box-shadow 160ms ease-out; }
+.btn:active, .sp-go:active, .card-heart:active { transform: scale(.96); }
+dialog.sheet[open] { animation: sheet-in 260ms var(--ease-out); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* page load: one short fade (opacity only). Cross-document View Transitions were tried and dropped: Chromium aborts them
+   with a page error on quick navigations, and they can delay the next page. */
+body { animation: page-in 240ms ease-out both; }
+@keyframes page-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } img.img-wait { opacity: 1; } }

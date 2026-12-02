@@ -444,6 +444,22 @@ try:
         check('mobile listing: sticky bottom bar shows total + CTA', 'FCFA' in mob.inner_text('[data-mbar]') and mob.is_visible('[data-mb-cta]'))
         mob.screenshot(path=str(SHOTS / 'listing-dates-mobile.png'))
         check('no console/HTTP errors on screenshots', not problems, str(problems[:4]))
+        # 9. scroll regression: the home header used to change height at scrollY = 24, which pushed the scroll position back
+        #    and made the page impossible to scroll past the top (collapse / expand loop). Wheel in 8 px steps must be monotonic,
+        #    the header height must stay constant, and the pill must be docked after 52 px.
+        for label, path in (('home', '/experience/'), ('search', '/experience/search/'), ('listing', '/experience/stays/miague/')):
+            desk.goto(BASE + path, wait_until='networkidle'); desk.wait_for_timeout(400)
+            desk.evaluate('window.scrollTo({top: 0, behavior: "instant"})'); desk.wait_for_timeout(150)
+            ys, hs = [], set()
+            for _ in range(40):
+                desk.mouse.wheel(0, 8); desk.wait_for_timeout(45)
+                ys.append(desk.evaluate('Math.round(scrollY)')); hs.add(desk.evaluate('Math.round(document.querySelector(".hdr").getBoundingClientRect().height)'))
+            check(f'scroll [{label}]: wheel steps are monotonic (no snap-back)', all(b > a for a, b in zip(ys, ys[1:])) and ys[-1] >= 240, str(ys[:12]))
+            check(f'scroll [{label}]: header height constant while scrolling', len(hs) == 1, str(hs))
+        desk.goto(BASE + '/experience/', wait_until='networkidle'); desk.wait_for_timeout(400)
+        desk.evaluate('window.scrollTo({top: 60, behavior: "instant"})'); desk.wait_for_timeout(200)
+        check('home pill is docked (p = 1) after 52 px', desk.evaluate('getComputedStyle(document.querySelector(".hdr")).getPropertyValue("--p").trim()') == '1.0000')
+        check('no console/HTTP errors during the scroll checks', not problems, str(problems[:4]))
         browser.close()
 finally:
     server.terminate()
