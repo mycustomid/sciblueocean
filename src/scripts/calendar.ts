@@ -1,4 +1,6 @@
 // Accessible date-range calendar (1 or 2 months). Keyboard: arrows, Home/End, PageUp/PageDown, Enter/Space.
+// The number of months follows the width of the container it is mounted in: two months only when each one
+// has room for 7 readable day columns, otherwise one month with previous/next arrows.
 import { addDays, diffDays, fmtLong, fmtMonth, iso, lang, minDate, parse, t } from './core';
 
 export interface Range { start?: string; end?: string }
@@ -6,11 +8,17 @@ export interface CalOptions {
   container: HTMLElement;
   value?: Range;
   maxNights?: number;
-  /** number of months to show; default 2 on wide screens, 1 on phones */
+  /** Force a number of months. Default: measured from the container width (see MIN_MONTH). */
   months?: number;
+  /** 'default' shows the night count and a clear link; 'clear' shows only the clear link (the page title carries the count). */
+  footer?: 'default' | 'clear';
   onChange: (range: Range, final: boolean) => void;
 }
 export interface Calendar { set(v: Range): void; focusDay(): void; destroy(): void }
+
+/** Narrowest comfortable month (7 columns of 36px) and the gap between two months. */
+const MIN_MONTH = 252;
+const MONTH_GAP = 32;
 
 const monthStart = (s: string) => s.slice(0, 7) + '-01';
 const addMonthStart = (s: string, n: number) => {
@@ -31,7 +39,13 @@ export function mountCalendar(opts: CalOptions): Calendar {
   let view = monthStart(value.start && value.start >= min ? value.start : min);
   let hover = '';
   let focus = value.start ?? min;
-  const wide = () => (opts.months ?? (matchMedia('(min-width: 768px)').matches ? 2 : 1));
+  const measure = () => {
+    if (opts.months) return opts.months;
+    const w = opts.container.clientWidth;
+    if (!w) return matchMedia('(min-width: 768px)').matches ? 2 : 1; // hidden container: decide again once it has a size
+    return w >= 2 * MIN_MONTH + MONTH_GAP ? 2 : 1;
+  };
+  let shown = 1;
   const root = document.createElement('div');
   root.className = 'cal';
   root.setAttribute('role', 'group');
@@ -71,6 +85,10 @@ export function mountCalendar(opts: CalOptions): Calendar {
   }
 
   function foot() {
+    if (opts.footer === 'clear') {
+      const live = value.start && value.end ? (diffDays(value.start, value.end) === 1 ? t('cal.night') : t('cal.nights', { n: diffDays(value.start, value.end) })) : value.start ? t('cal.pickCheckout') : t('cal.pickCheckin');
+      return `<span class="sr">${live}</span>${value.start ? `<button type="button" data-clear>${t('sp.clear')}</button>` : '<span></span>'}`;
+    }
     if (value.start && value.end) {
       const n = diffDays(value.start, value.end);
       return `<span>${n === 1 ? t('cal.night') : t('cal.nights', { n })}</span><button type="button" data-clear>${t('sp.clear')}</button>`;
@@ -80,10 +98,10 @@ export function mountCalendar(opts: CalOptions): Calendar {
 
   function render(keepFocus = false) {
     const had = keepFocus && root.contains(document.activeElement);
-    const count = wide();
-    let html = '<div class="cal-months">';
+    const count = (shown = measure());
+    let html = `<div class="cal-months" style="--n:${count}">`;
     for (let i = 0; i < count; i++) html += monthHtml(addMonthStart(view, i), i, count);
-    html += `</div><div class="cal-foot" aria-live="polite">${foot()}</div>`;
+    html += `</div><div class="cal-foot${opts.footer === 'clear' ? ' cal-foot--clear' : ''}" aria-live="polite">${foot()}</div>`;
     root.innerHTML = html;
     if (had) root.querySelector<HTMLElement>(`[data-date="${focus}"]`)?.focus();
   }
@@ -147,23 +165,23 @@ export function mountCalendar(opts: CalOptions): Calendar {
     if (next < min) next = min;
     focus = next;
     const first = monthStart(next);
-    const last = addMonthStart(view, wide() - 1);
-    if (first < view || first > last) view = first < view ? first : addMonthStart(first, -(wide() - 1));
+    const last = addMonthStart(view, shown - 1);
+    if (first < view || first > last) view = first < view ? first : addMonthStart(first, -(shown - 1));
     if (hover && value.start && !value.end) hover = next > value.start ? next : '';
     render(true);
   });
-  const mq = matchMedia('(min-width: 768px)');
-  const onMq = () => render();
-  if (opts.months === undefined) mq.addEventListener('change', onMq);
+  // Re-measure when the container is resized (window, sidebar, dialog opening); keep focus where it was.
+  const ro = typeof ResizeObserver === 'function' && opts.months === undefined ? new ResizeObserver(() => { if (measure() !== shown) render(true); }) : null;
+  ro?.observe(opts.container);
 
   render();
   return {
     set(v) {
       value = { ...v };
-      if (v.start) { focus = v.start; if (monthStart(v.start) < view || monthStart(v.start) > addMonthStart(view, wide() - 1)) view = monthStart(v.start); }
+      if (v.start) { focus = v.start; if (monthStart(v.start) < view || monthStart(v.start) > addMonthStart(view, shown - 1)) view = monthStart(v.start); }
       render();
     },
     focusDay() { root.querySelector<HTMLElement>('.cal-day[tabindex="0"]:not(:disabled)')?.focus(); },
-    destroy() { mq.removeEventListener('change', onMq); root.remove(); },
+    destroy() { ro?.disconnect(); root.remove(); },
   };
 }

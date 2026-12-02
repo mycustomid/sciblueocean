@@ -2,7 +2,7 @@
 import { mountCalendar, type Calendar } from './calendar';
 import { pickStayDates } from './dates-dialog';
 import { linesHtml } from './quote-ui';
-import { $, $$, MAX_NIGHTS, cash, fetchQuote, fmtShort, getStay, hasDates, isSaved, loadProperties, monthsFor, openDialog, quoteLabel, setStay, t, toast, toggleSaved, track, url, wireDialog, withStay, diffDays, type Property, type Quote } from './core';
+import { $, $$, MAX_NIGHTS, cash, fetchQuote, fmtMedium, fmtShort, getStay, hasDates, isSaved, loadProperties, monthsFor, openDialog, quoteLabel, setStay, t, toast, toggleSaved, track, url, wireDialog, withStay, diffDays, type Property, type Quote } from './core';
 
 export function initListing() {
   const root = $<HTMLElement>('[data-listing-root]');
@@ -57,8 +57,26 @@ export function initListing() {
   let cal: Calendar | null = null;
   if (inline) {
     const s = getStay();
-    cal = mountCalendar({ container: inline, value: { start: s.checkin || undefined, end: s.checkout || undefined }, maxNights, onChange: (r) => setStay({ checkin: r.start ?? '', checkout: r.end ?? '' }, 'inline') });
+    cal = mountCalendar({ container: inline, footer: 'clear', value: { start: s.checkin || undefined, end: s.checkout || undefined }, maxNights, onChange: (r) => setStay({ checkin: r.start ?? '', checkout: r.end ?? '' }, 'inline') });
   }
+
+  /* calendar heading: "Select check-in date" -> "3 nights in Douala" + the date range */
+  const calTitle = $('[data-cal-title]');
+  const calSub = $('[data-cal-sub]');
+  const calHelp = calSub?.textContent ?? '';
+  const paintCalTitle = () => {
+    if (!calTitle || !calSub) return;
+    const s = getStay();
+    if (hasDates(s)) {
+      const n = monthly ? monthsFor(s.checkin, s.checkout) : diffDays(s.checkin, s.checkout);
+      calTitle.textContent = monthly ? (n === 1 ? t('l.calMonth') : t('l.calMonths', { n })) : n === 1 ? t('l.calNight') : t('l.calNights', { n });
+      calSub.textContent = `${fmtMedium(s.checkin)} – ${fmtMedium(s.checkout)}`;
+    } else {
+      calTitle.textContent = s.checkin ? t('l.calSelectOut') : t('l.calSelectIn');
+      calSub.textContent = calHelp;
+    }
+  };
+  paintCalTitle();
 
   /* booking card + mobile bar */
   const card = $<HTMLElement>('[data-book]')!;
@@ -174,6 +192,7 @@ export function initListing() {
   document.addEventListener('bo:stay', (e) => {
     const s = getStay();
     if ((e as CustomEvent).detail?.source !== 'inline') cal?.set({ start: s.checkin || undefined, end: s.checkout || undefined });
+    paintCalTitle();
     void refresh();
   });
   bookingBody();

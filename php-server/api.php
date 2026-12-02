@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/api_app/lib.php';
 require __DIR__ . '/api_app/bookings.php';
+require __DIR__ . '/api_app/google_reviews.php';
 require __DIR__ . '/api_app/nokash.php';
 require __DIR__ . '/api_app/payments.php';
 require __DIR__ . '/api_app/staff.php';

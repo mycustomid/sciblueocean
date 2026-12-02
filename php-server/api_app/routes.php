@@ -350,6 +350,7 @@ function booking_route(string $route): void
         if ($name === 'payin') { reply(start_payin($id, text($p['phone'] ?? null), text($p['payment_method'] ?? null), 'guest'), 201); }
         reply(sync_intent($id, 'guest'));
     }
+    if ($route === 'public/google-reviews') { google_reviews_route(); }
     if ($route === 'public/lookup' && is_post()) { lookup_receipt(body()); }
     if (!preg_match('#\Apublic/([^/]+)\z#', $route, $m)) { fail('Unknown API endpoint', 404); }
     allow_methods('GET', 'POST');

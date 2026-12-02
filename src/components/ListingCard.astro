@@ -15,7 +15,7 @@ const facts = [t('card.upTo', { n: type.maxGuests }), residence.renders ? t('car
   <div class="card-media">
     <span class="card-badge" data-badge>{type.billing === 'monthly' ? t('card.comingSoon') : t('card.openNow')}</span>
     <button type="button" class="card-heart" data-heart aria-pressed="false" aria-label={t('card.save')}><Icon name="heart" /></button>
-    <div class="card-track" data-track>
+    <div class="card-track" data-track tabindex="0" role="group" aria-label={t('l.photos')}>
       {photos.map((p, i) => (
         <a class="card-slide" data-link href={href} tabindex="-1" aria-hidden="true">
           <img src={small(p.src)} srcset={`${small(p.src)} 640w, ${p.src} ${p.width}w`} sizes="(min-width:1440px) 22vw, (min-width:1024px) 30vw, (min-width:640px) 46vw, 92vw" width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={priority && i === 0 ? 'eager' : 'lazy'} fetchpriority={priority && i === 0 ? 'high' : 'auto'} decoding="async" />

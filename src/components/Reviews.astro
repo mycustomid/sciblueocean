@@ -1,18 +1,19 @@
 ---
-import type { Lang } from '../data/listings';
-import { REVIEWS } from '../data/reviews';
+// Google reviews block. Rendered empty and hidden: scripts/reviews.ts fills it from
+// GET /api/booking/public/google-reviews and reveals it only when the service returns real data.
 import { makeT } from '../i18n/strings';
-interface Props { id: string; lang: Lang }
-const { id, lang } = Astro.props;
-const list = REVIEWS[id] ?? [];
+import type { Lang } from '../data/listings';
+interface Props { slug: string; lang: Lang }
+const { slug, lang } = Astro.props;
 const t = makeT(lang);
-const avg = list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0;
 ---
-{list.length > 0 && (
-  <section class="l-block reviews" aria-labelledby="reviews-h">
-    <h2 id="reviews-h">{t('l.reviews')} · {avg.toFixed(1)} ({list.length})</h2>
-    {list.map((r) => (
-      <article class="review"><b>{r.author}</b><small>{r.date}</small><p>{r.text[lang] ?? r.text.fr ?? r.text.en}</p></article>
-    ))}
-  </section>
-)}
+<section class="l-block reviews" id="reviews" data-reviews data-property={slug} aria-labelledby="reviews-h" hidden>
+  <div class="rv-ribbon" data-rv-ribbon role="note" hidden>{t('rv.sample')}</div>
+  <h2 id="reviews-h" data-rv-title></h2>
+  <p class="rv-sub" data-rv-sub>{t('rv.subtitle')}</p>
+  <div class="rv-grid" data-rv-grid></div>
+  <div class="rv-foot">
+    <a class="btn btn-line" data-rv-all href="#reviews" target="_blank" rel="noopener noreferrer">{t('rv.showAll')}</a>
+    <p class="rv-attr" data-rv-attr>{t('rv.attribution')}</p>
+  </div>
+</section>

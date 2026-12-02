@@ -154,8 +154,26 @@ export const S = {
   'l.amenitiesTitle': p('Ce que propose ce logement', 'What this place offers'),
   'l.availability': p('Disponibilités', 'Availability'),
   'l.availabilityHelp': p('Choisissez vos dates : la disponibilité est vérifiée en direct pour votre séjour.', 'Choose your dates: availability is checked live for your stay.'),
-  'l.location': p('Où se trouve le logement', 'Where you’ll be'),
-  'l.locationText': p('Bonapriso, quartier résidentiel de Douala. L’aéroport international de Douala est à environ 7 minutes et le centre-ville à environ 15 minutes.', 'Bonapriso, a residential neighbourhood of Douala. Douala International Airport is about 7 minutes away and the city centre about 15 minutes.'),
+  'l.location': p('Où vous serez', 'Where you’ll be'),
+  'l.locIntro1': p('Bonapriso est un quartier résidentiel de Douala.', 'Bonapriso is a residential neighbourhood of Douala.'),
+  'l.locIntro2': p('L’aéroport international de Douala est à environ 7 minutes.', 'Douala International Airport is about 7 minutes away.'),
+  'l.locMore': p('Le centre-ville est à environ 15 minutes.', 'The city centre is about 15 minutes away.'),
+  'l.addressPublic': p('Adresse : {address}', 'Address: {address}'),
+  'l.openMaps': p('Ouvrir dans Google Maps', 'Open in Google Maps'),
+  'l.mapTitle': p('Carte Google Maps : {place}', 'Google Maps: {place}'),
+  'l.showMore': p('Afficher plus', 'Show more'),
+  'l.showLess': p('Afficher moins', 'Show less'),
+  'l.navLabel': p('Sections de la page', 'Page sections'),
+  'l.navPhotos': p('Photos', 'Photos'),
+  'l.navAmenities': p('Équipements', 'Amenities'),
+  'l.navReviews': p('Avis', 'Reviews'),
+  'l.navLocation': p('Emplacement', 'Location'),
+  'l.calSelectIn': p('Choisissez la date d’arrivée', 'Select check-in date'),
+  'l.calSelectOut': p('Choisissez la date de départ', 'Select check-out date'),
+  'l.calNights': p('{n} nuits à Douala', '{n} nights in Douala'),
+  'l.calNight': p('1 nuit à Douala', '1 night in Douala'),
+  'l.calMonths': p('{n} mois à Douala', '{n} months in Douala'),
+  'l.calMonth': p('1 mois à Douala', '1 month in Douala'),
   'l.address': p('L’adresse précise est communiquée par l’équipe après confirmation de la réservation.', 'The precise address is shared by the team once your booking is confirmed.'),
   'l.things': p('À savoir', 'Things to know'),
   'l.houseTimes': p('Horaires', 'Check-in and check-out'),
@@ -168,6 +186,17 @@ export const S = {
   'l.requestFlowText': p('Votre demande est confirmée par notre équipe, puis vous réglez par Mobile Money (MTN MoMo ou Orange Money).', 'Our team confirms your request, then you pay by Mobile Money (MTN MoMo or Orange Money).'),
   'l.policiesLink': p('Lire les conditions', 'Read the policies'),
   'l.reviews': p('Avis', 'Reviews'),
+  'rv.title': p('{n} avis Google', '{n} Google reviews'),
+  'rv.title1': p('1 avis Google', '1 Google review'),
+  'rv.compact': p('{n} avis', '{n} reviews'),
+  'rv.compact1': p('1 avis', '1 review'),
+  'rv.rating': p('Note moyenne {r} sur 5 d’après Google', 'Average rating {r} out of 5 on Google'),
+  'rv.subtitle': p('Une sélection des avis les plus pertinents, choisie par Google. Tous les avis ne sont pas affichés ici.', 'A selection of the most relevant reviews, chosen by Google. Not every review is shown here.'),
+  'rv.showAll': p('Afficher tous les avis sur Google', 'Show all reviews on Google'),
+  'rv.attribution': p('Avis provenant de Google', 'Reviews from Google'),
+  'rv.stars': p('{n} étoiles sur 5', '{n} out of 5 stars'),
+  'rv.profile': p('Profil Google de {name}', 'Google profile of {name}'),
+  'rv.sample': p('Maquette : les vrais avis Google apparaîtront ici', 'Sample layout: real Google reviews will appear here'),
   'l.otherStays': p('Autres logements', 'More places to stay'),
   'l.rendersNote': p('Les visuels sont des rendus architecturaux, non des photographies d’un logement disponible.', 'Images are architectural renders, not photos of an available apartment.'),
   'l.roomTypes': p('Choisir un type de chambre', 'Choose a room type'),
@@ -302,7 +331,7 @@ export function makeT(lang: Lang) {
 export function clientStrings(lang: Lang): Record<string, string> {
   const out: Record<string, string> = {};
   for (const key of Object.keys(S) as StringKey[]) {
-    if (/^(sp|cal|card|b|r|l|c|chip|search|home|js)\./.test(key)) out[key] = S[key][lang];
+    if (/^(sp|cal|card|b|r|rv|l|c|chip|search|home|js)\./.test(key)) out[key] = S[key][lang];
   }
   return out;
 }

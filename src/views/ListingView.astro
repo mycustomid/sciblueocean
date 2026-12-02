@@ -3,8 +3,8 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ListingCard from '../components/ListingCard.astro';
 import Reviews from '../components/Reviews.astro';
-import SchematicMap from '../components/SchematicMap.astro';
 import { AMENITIES, listingsFrom, residenceBySlug, type Lang } from '../data/listings';
+import { LOCATIONS, mapEmbedUrl, mapsLink } from '../data/locations';
 import { small } from '../data/photo';
 import { makeT, L } from '../i18n/strings';
 
@@ -22,6 +22,8 @@ const shown = photos.slice(0, 5);
 const VISIBLE_AMENITIES = 8;
 const amenities = type.amenities.map((id) => AMENITIES[id]);
 const others = all.filter((l) => l.slug !== slug);
+const place = LOCATIONS[slug as keyof typeof LOCATIONS];
+const placeLabel = place.label[lang];
 const subtitle = monthly ? t('l.subtitleMonthly', { name: residence.name }) : t('l.subtitleMiague');
 const facts = monthly ? t('l.factsMonthly', { n: residence.rooms }) : t('l.factsMiague');
 const pageTitle = `${type.title[lang]} · ${residence.name} · SCI Blue Ocean`;
@@ -53,16 +55,19 @@ const breadcrumb = {
 };
 ---
 <Base lang={lang} route={listing.path} title={pageTitle} description={description} page="listing" image={photos[0].src} jsonld={[ld, breadcrumb]} mobileBar>
-  <div class="wrap-narrow" data-listing-root data-id={listing.id} data-slug={slug} data-code={residence.code} data-billing={type.billing} data-max={type.maxGuests} data-title={type.title[lang]}>
+  <div class="wrap-listing" data-listing-root data-id={listing.id} data-slug={slug} data-code={residence.code} data-billing={type.billing} data-max={type.maxGuests} data-title={type.title[lang]}>
     <div class="l-title">
-      <h1>{type.title[lang]} · {residence.name}</h1>
+      <div class="l-title-main">
+        <h1>{type.title[lang]} · {residence.name}</h1>
+        <a class="l-rate" href="#reviews" data-rate hidden></a>
+      </div>
       <div class="l-actions">
         <button type="button" data-share><Icon name="share" /> {t('l.share')}</button>
         <button type="button" data-save aria-pressed="false"><Icon name="heart" /> <span data-save-label>{t('l.save')}</span></button>
       </div>
     </div>
 
-    <div class="mosaic" data-count={shown.length}>
+    <div class="mosaic" id="photos" data-count={shown.length}>
       {shown.map((p, i) => (
         <button type="button" class={`m${i}`} data-open-gallery={i} aria-label={`${t('l.photos')} ${i + 1}/${photos.length}: ${p.alt[lang]}`}>
           <img src={i === 0 ? p.src : small(p.src)} width={i === 0 ? p.width : 640} height={i === 0 ? p.height : Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" />
@@ -71,7 +76,7 @@ const breadcrumb = {
       <button type="button" class="show-all" data-open-gallery="0"><Icon name="dots" /> {t('l.showAllPhotos')}</button>
     </div>
     <div class="m-carousel">
-      <div class="card-track" data-mtrack>
+      <div class="card-track" data-mtrack tabindex="0" role="group" aria-label={t('l.photos')}>
         {shown.map((p, i) => (
           <div class="card-slide"><img src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" /></div>
         ))}
@@ -79,6 +84,17 @@ const breadcrumb = {
       <button type="button" class="open" data-open-gallery="0" aria-label={t('l.showAllPhotos')}></button>
       <span class="count" data-mcount aria-hidden="true">1 / {shown.length}</span>
     </div>
+
+    <div data-nav-sentinel aria-hidden="true" style="height:1px"></div>
+    <nav class="l-nav" data-sections-nav aria-label={t('l.navLabel')}>
+      <ul>
+        <li><a href="#photos" data-sec="photos">{t('l.navPhotos')}</a></li>
+        <li><a href="#amenities" data-sec="amenities">{t('l.navAmenities')}</a></li>
+        <li data-nav-reviews hidden><a href="#reviews" data-sec="reviews">{t('l.navReviews')}</a></li>
+        <li><a href="#location" data-sec="location">{t('l.navLocation')}</a></li>
+      </ul>
+      <a class="l-nav-rate" href="#reviews" data-rate hidden></a>
+    </nav>
 
     <div class="l-grid">
       <div class="l-main">
@@ -108,7 +124,7 @@ const breadcrumb = {
           {residence.description.map((d) => <p>{d[lang]}</p>)}
         </section>
 
-        <section class="l-block">
+        <section class="l-block" id="amenities">
           <h2>{t('l.offers')}</h2>
           <ul class="amen-grid">
             {amenities.slice(0, VISIBLE_AMENITIES).map((a) => <li><Icon name={a.icon} /> {a.label[lang]}</li>)}
@@ -118,24 +134,31 @@ const breadcrumb = {
           )}
         </section>
 
-        <section class="l-block" id="availability">
-          <h2>{t('l.availability')}</h2>
-          <p style="margin-bottom:16px">{t('l.availabilityHelp')}</p>
+        <section class="l-block" id="availability" aria-labelledby="cal-title">
+          <h2 id="cal-title" data-cal-title>{t('l.calSelectIn')}</h2>
+          <p class="cal-sub" data-cal-sub>{t('l.availabilityHelp')}</p>
           <div data-inline-cal></div>
         </section>
 
-        <section class="l-block">
-          <h2>{t('l.location')}</h2>
-          <div class="l-map">
-            <SchematicMap />
-            <div class="map-pin on" style="left:50%;top:48%"><Icon name="pin" /> Bonapriso</div>
-          </div>
-          <p style="margin-top:14px;color:var(--color-ink)">{t('l.locationText')}</p>
-          <p style="margin-top:6px">{t('l.address')}</p>
-          <a class="link" style="display:inline-block;margin-top:10px" href="https://www.google.com/maps/search/?api=1&query=Bonapriso+Douala+Cameroon" target="_blank" rel="noopener noreferrer">{t('search.openMaps')} ↗</a>
-        </section>
+        <Reviews slug={slug} lang={lang} />
 
-        <Reviews id={listing.id} lang={lang} />
+        <section class="l-block" id="location" aria-labelledby="loc-h">
+          <h2 id="loc-h" style="margin-bottom:6px">{t('l.location')}</h2>
+          <p class="loc-sub">{placeLabel}</p>
+          <div class="l-map" data-map-embed data-src={mapEmbedUrl(place, lang)}>
+            <div class="l-map-ph"><Icon name="pin" /><span>{placeLabel}</span></div>
+            <iframe title={t('l.mapTitle', { place: placeLabel })} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"></iframe>
+          </div>
+          <div class="loc-text">
+            <p>{t('l.locIntro1')} {t('l.locIntro2')}</p>
+            <details class="showmore">
+              <summary><span class="sm-more">{t('l.showMore')}</span><span class="sm-less">{t('l.showLess')}</span></summary>
+              <p>{t('l.locMore')}</p>
+              <p>{place.address ? t('l.addressPublic', { address: place.address }) : t('l.address')}</p>
+            </details>
+          </div>
+          <a class="maps-link" href={mapsLink(place)} target="_blank" rel="noopener noreferrer"><Icon name="pin" /> {t('l.openMaps')}</a>
+        </section>
 
         <section class="l-block">
           <h2>{t('l.things')}</h2>
