@@ -50,8 +50,8 @@ class FakeNokash:
 
 class NokashOperations(unittest.TestCase):
     def setUp(self):
-        self.env = {k: os.environ.get(k) for k in ('NOKASH_ENABLED', 'NOKASH_I_SPACE_KEY', 'NOKASH_APP_SPACE_KEY', 'NOKASH_INTEGRATION_HEADER', 'NOKASH_CALLBACK_URL')}
-        os.environ.update(NOKASH_ENABLED='YES', NOKASH_I_SPACE_KEY=I_KEY, NOKASH_APP_SPACE_KEY=APP_KEY, NOKASH_INTEGRATION_HEADER=HDR, NOKASH_CALLBACK_URL='https://example.test/api/booking/nokash/callback')
+        self.env = {k: os.environ.get(k) for k in ('NOKASH_ENABLED', 'NOKASH_I_SPACE_KEY', 'NOKASH_APP_SPACE_KEY', 'NOKASH_INTEGRATION_HEADER', 'NOKASH_CALLBACK_URL', 'NOKASH_TEST_CHECKOUT')}
+        os.environ.update(NOKASH_TEST_CHECKOUT='YES', NOKASH_ENABLED='YES', NOKASH_I_SPACE_KEY=I_KEY, NOKASH_APP_SPACE_KEY=APP_KEY, NOKASH_INTEGRATION_HEADER=HDR, NOKASH_CALLBACK_URL='https://example.test/api/booking/nokash/callback')
         self.addCleanup(self.restore)
         self.tmp = tempfile.TemporaryDirectory(dir=ROOT / 'QA')
         self.addCleanup(self.tmp.cleanup)
@@ -385,6 +385,11 @@ class NokashOperations(unittest.TestCase):
         )
         self.assertEqual(status_res.status_code, 200)
         self.assertEqual(status_res.get_json()['intent']['state'], 'paid')
+
+    def test_integration_checkout_is_off_unless_switched_on(self):
+        os.environ.pop('NOKASH_TEST_CHECKOUT')
+        response = self.client.post('/api/booking/public/nokash/integration-checkout', json={}, headers=self.origin)
+        self.assertEqual(response.status_code, 404)
 
     def test_integration_checkout_blocked_in_production_mode(self):
         os.environ['NOKASH_INTEGRATION_HEADER'] = ''

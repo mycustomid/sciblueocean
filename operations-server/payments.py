@@ -202,7 +202,6 @@ def list_payments_for_staff(cx) -> list[dict[str, Any]]:
                   b.reference AS booking_reference, b.guest AS guest
            FROM payment_intents p
            JOIN bookings b ON b.id = p.booking_id
-           WHERE b.property='MIAGUE'
            ORDER BY p.id DESC"""
     ).fetchall()
     return [dict(r) for r in rows]
@@ -428,6 +427,13 @@ def _reconcile_payout_in_tx(
     return dict(cx.execute("SELECT * FROM payment_payouts WHERE id=?", (payout["id"],)).fetchone())
 
 
+def _after_failed_submit(exc: Exception) -> tuple[str, str]:
+    """A refusal that moved no money may be retried; anything uncertain must be reconciled."""
+    if isinstance(exc, NokashGatewayError) and not exc.money_may_have_moved:
+        return "failed", "Rejected by NOKASH; no money moved"
+    return "unknown", "Reconcile with NOKASH before retry"
+
+
 def initiate_booking_payin_flow(
     db_ctx, db_path: Path, booking_id: int, phone: str, payment_method: str = "", *,
     actor: str = "guest", test_amount_xaf: int | None = None,
@@ -439,7 +445,7 @@ def initiate_booking_payin_flow(
     now_iso = _utcnow()
     with db_ctx(db_path) as cx:
         cx.execute("BEGIN IMMEDIATE")
-        row = cx.execute("SELECT * FROM bookings WHERE id=? AND property='MIAGUE'", (booking_id,)).fetchone()
+        row = cx.execute("SELECT * FROM bookings WHERE id=?", (booking_id,)).fetchone()
         if not row:
             raise LookupError("Reservation not found")
         booking = dict(row)
@@ -482,9 +488,10 @@ def initiate_booking_payin_flow(
         res = client.initiate_payin(charge)
         if res["order_id"] != order_id or res["amount_xaf"] != amount_xaf or res["phone"] != normalized:
             raise NokashGatewayError("Gateway response does not match request", retry_action="check_status_before_retry", money_may_have_moved=True)
-    except Exception:
+    except Exception as exc:
+        state, reason = _after_failed_submit(exc)
         with db_ctx(db_path) as cx:
-            cx.execute("UPDATE payment_intents SET state='unknown',status_reason='Reconcile with NOKASH before retry',updated_at=? WHERE external_reference=? AND state='submitting'", (_utcnow(),order_id))
+            cx.execute("UPDATE payment_intents SET state=?,status_reason=?,updated_at=? WHERE external_reference=? AND state='submitting'", (state,reason,_utcnow(),order_id))
         raise
     with db_ctx(db_path) as cx:
         cx.execute("BEGIN IMMEDIATE")
@@ -568,7 +575,7 @@ def initiate_staff_payout_flow(
 
     if booking_id is not None:
         with db_ctx(db_path) as cx:
-            if not cx.execute("SELECT 1 FROM bookings WHERE id=? AND property='MIAGUE'", (booking_id,)).fetchone():
+            if not cx.execute("SELECT 1 FROM bookings WHERE id=?", (booking_id,)).fetchone():
                 raise LookupError("Referenced booking not found")
 
     order_id = f"BO-PO-{secrets.token_hex(5).upper()}"
@@ -601,9 +608,10 @@ def initiate_staff_payout_flow(
         res = client.initiate_payout(charge, auto_transfer_allow=bool(auto_transfer_allow))
         if res["order_id"] != order_id or res["amount_xaf"] != amount_xaf or res["phone"] != normalized:
             raise NokashGatewayError("Gateway response does not match request", retry_action="check_status_before_retry", money_may_have_moved=True)
-    except Exception:
+    except Exception as exc:
+        state, reason = _after_failed_submit(exc)
         with db_ctx(db_path) as cx:
-            cx.execute("UPDATE payment_payouts SET state='unknown',status_reason='Reconcile with NOKASH before retry',updated_at=? WHERE id=? AND state='submitting'", (_utcnow(),payout_id))
+            cx.execute("UPDATE payment_payouts SET state=?,status_reason=?,updated_at=? WHERE id=? AND state='submitting'", (state,reason,_utcnow(),payout_id))
         raise
     with db_ctx(db_path) as cx:
         cx.execute("BEGIN IMMEDIATE")
@@ -875,6 +883,8 @@ def create_integration_checkout_flow(
                     "instructions": _ussd_instruction(pm),
                 }
 
+        if not core.booking_enabled(cx):
+            raise ValueError("Booking is currently closed for this residence")
         quote = core.price_quote(cx, checkin, checkout, guests)
         if not quote["available"]:
             raise ValueError("Dates unavailable in demo inventory")

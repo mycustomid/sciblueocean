@@ -25,19 +25,21 @@ import invoices
 import discounts
 import payments
 import room_catalog
+import staff_admin
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'demo-server'))
 spec = importlib.util.spec_from_file_location('booking_business_core', ROOT / 'demo-server/server.py')
 core = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(core)
+import property_catalog  # noqa: E402  (needs demo-server on sys.path)
 DEFAULT_DB = Path(os.environ.get('OPERATIONS_DB_PATH', Path(__file__).resolve().parent / 'private/operations.sqlite3'))
 PASSWORDS = PasswordHasher()
 VERIFY_SLOTS = threading.BoundedSemaphore(2)
 COOKIE = 'bo_staff_session'
 IDLE = 20 * 60
 ABSOLUTE = 8 * 60 * 60
-SUPPORTED_VIEWS = {'dashboard', 'bookings', 'calendar', 'arrivals', 'guests', 'housekeeping', 'folios', 'payments', 'maintenance', 'reports', 'portfolio', 'companies', 'people', 'settings'}
+SUPPORTED_VIEWS = {'dashboard', 'bookings', 'calendar', 'arrivals', 'guests', 'housekeeping', 'folios', 'payments', 'maintenance', 'reports', 'portfolio', 'people', 'settings'}
 
 
 def views_for(role):
@@ -91,6 +93,8 @@ def initialize(path, key_path=None):
         discounts.migrate(cx)
         payments.migrate(cx)
         room_catalog.migrate(cx)
+        # Existing databases skip init_db, so new pricing tables are created here too.
+        core.pricing_migrate(cx)
         cx.executescript('''
         CREATE TABLE IF NOT EXISTS staff_users (
           id INTEGER PRIMARY KEY, username TEXT UNIQUE NOT NULL,
@@ -176,6 +180,16 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
             for name, maximum, seconds in buckets:
                 cx.execute('INSERT INTO access_limits(bucket,count,reset) VALUES(?,1,?) ON CONFLICT(bucket) DO UPDATE SET count=count+1', (digest(name), now + seconds))
         return True
+
+    def client_ip():
+        """Visitor address. Forwarded values count only with the web host's shared key."""
+        key = os.environ.get('PROXY_SHARED_KEY', '')
+        if len(key) >= 32 and hmac.compare_digest(request.headers.get('X-SBO-Proxy-Key', '').encode(), key.encode()):
+            try:
+                return str(ipaddress.ip_address(request.headers.get('X-SBO-Client-IP', '').strip()))
+            except ValueError:
+                pass
+        return request.remote_addr or 'unknown'
 
     def session(full=True, touch=True):
         raw = request.cookies.get(COOKIE, '')
@@ -273,8 +287,8 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
         payload = body()
         username = str(payload.get('username', '')).strip().lower()[:254]
         password = str(payload.get('password', ''))
-        # Never use X-Forwarded-For: the loopback peer is the only trusted source.
-        ip = request.remote_addr or 'unknown'
+        # Never use X-Forwarded-For: only the peer or the keyed web-host forwarder.
+        ip = client_ip()
         if not VERIFY_SLOTS.acquire(blocking=False):
             return login_blocked(1)
         try:
@@ -489,6 +503,100 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
         except (TypeError, ValueError) as exc:
             return jsonify(error=str(exc)), 400
 
+    @app.route('/api/staff/properties', methods=['GET', 'POST'])
+    def staff_properties():
+        s, error = guard()
+        if error:
+            return error
+        allowed = {'owner'} if request.method == 'POST' else {'owner', 'manager'}
+        if s['role'] not in allowed:
+            return jsonify(error='Access denied'), 403
+        try:
+            with db(path) as cx:
+                if request.method == 'GET':
+                    return jsonify(properties=property_catalog.list_properties(cx), can_edit=s['role'] == 'owner')
+                cx.execute('BEGIN IMMEDIATE')
+                result = property_catalog.write_property(cx, body(), s['username'], core.iso_today())
+            return jsonify(property=result)
+        except (TypeError, ValueError) as exc:
+            return jsonify(error=str(exc)), 400
+
+    def staff_only(roles):
+        s, error = guard()
+        if error:
+            return None, error
+        if s['role'] not in roles:
+            return None, (jsonify(error='Access denied'), 403)
+        return s, None
+
+    @app.route('/api/staff/users', methods=['GET', 'POST'])
+    def staff_users():
+        s, error = staff_only({'owner', 'manager'} if request.method == 'GET' else {'owner'})
+        if error:
+            return error
+        try:
+            if request.method == 'GET':
+                with db(path) as cx:
+                    return jsonify(users=staff_admin.list_users(cx), can_edit=s['role'] == 'owner',
+                                   me=s['user_id'], roles=sorted(core.ROLES))
+            payload = body()
+            created = payload.get('action') == 'create'
+            with db(path) as cx:
+                cx.execute('BEGIN IMMEDIATE')
+                if created:
+                    record = staff_admin.create_user(cx, PASSWORDS, core.ROLES, payload, s['username'], core.utcnow())
+                else:
+                    record = staff_admin.update_user(cx, PASSWORDS, core.ROLES, payload, s['user_id'], s['username'], core.utcnow())
+            return jsonify(user=record), (201 if created else 200)
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except (TypeError, ValueError) as exc:
+            return jsonify(error=str(exc)), 400
+
+    @app.post('/api/staff/account/password')
+    def own_password():
+        s, error = guard()
+        if error:
+            return error
+        if not limit([('own-password:' + s['username'], 5, 900)]):
+            return jsonify(error='Too many requests'), 429
+        try:
+            payload = body()
+            with db(path) as cx:
+                cx.execute('BEGIN IMMEDIATE')
+                user = staff_admin.change_own_password(cx, PASSWORDS, s['user_id'], payload, core.utcnow())
+                raw, csrf = new_session(cx, user, full=True)
+        except LookupError as exc:
+            return jsonify(error=str(exc)), 404
+        except (TypeError, ValueError) as exc:
+            return jsonify(error=str(exc)), 400
+        return set_cookie(jsonify(ok=True, csrf=csrf), raw)
+
+    @app.get('/api/staff/system')
+    def system_status():
+        s, error = staff_only({'owner', 'manager'})
+        if error:
+            return error
+        with db(path) as cx:
+            counts = {name: cx.execute(query).fetchone()[0] for name, query in (
+                ('bookings', 'SELECT count(*) FROM bookings'),
+                ('payments', 'SELECT count(*) FROM payment_intents'),
+                ('accounts', 'SELECT count(*) FROM staff_users WHERE active=1'),
+                ('blocked_addresses', 'SELECT count(*) FROM login_ip_bans'))}
+            residences = property_catalog.list_properties(cx)
+        return jsonify(gateway=payments.public_gateway_info(), callback_configured=bool(payments.gateway_config()['callback_url']),
+                       counts=counts, residences=residences, can_unblock=s['role'] == 'owner')
+
+    @app.post('/api/staff/security/unblock')
+    def unblock_logins():
+        s, error = staff_only({'owner'})
+        if error:
+            return error
+        with db(path) as cx:
+            cx.execute('BEGIN IMMEDIATE')
+            cleared = staff_admin.clear_login_blocks(cx, s['username'], core.utcnow())
+        return jsonify(ok=True, cleared=cleared)
+
     @app.get('/api/staff/analytics/summary')
     def analytics():
         s, error = guard()
@@ -520,11 +628,11 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
                     booking_id = int(payload['id'])
                     if payload.get('action') == 'confirm':
                         room_number = str(payload.get('room_number', ''))
-                        if not re.fullmatch(r'MIAGUE-(?:0[1-9]|1[0-9]|2[0-5])', room_number):
-                            raise ValueError('Choose an available Miague room before confirming')
-                        booking = core.one(cx, "SELECT * FROM bookings WHERE id=? AND property='MIAGUE'", (booking_id,))
+                        booking = core.one(cx, 'SELECT * FROM bookings WHERE id=?', (booking_id,))
                         if not booking:
                             raise LookupError('Reservation not found')
+                        if not core.valid_room(cx, room_number, booking['property']):
+                            raise ValueError('Choose an available room of this residence before confirming')
                         if core.room_conflict(cx, room_number, booking['checkin'], booking['checkout'], booking_id):
                             raise ValueError('That room is already assigned for overlapping dates')
                         cx.execute("UPDATE bookings SET room_number=? WHERE id=?", (room_number, booking_id))
@@ -533,14 +641,17 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
                     title, room = core.clean(payload.get('title'), 120), core.clean(payload.get('room'), 32)
                     if not title or not room:
                         raise ValueError('Room and title required')
+                    residence = str(payload.get('property') or 'MIAGUE').upper()
+                    if residence not in core.PROPERTY_CODES:
+                        raise ValueError('Unknown residence')
                     if route == 'task/create':
-                        cur = cx.execute("INSERT INTO tasks(property,room,title,created_at) VALUES('MIAGUE',?,?,?)", (room, title, core.utcnow()))
+                        cur = cx.execute('INSERT INTO tasks(property,room,title,created_at) VALUES(?,?,?,?)', (residence, room, title, core.utcnow()))
                         query = 'SELECT * FROM tasks WHERE id=?'
                     else:
                         priority = payload.get('priority', 'normal')
                         if priority not in ('low', 'normal', 'urgent'):
                             raise ValueError('Invalid priority')
-                        cur = cx.execute("INSERT INTO maintenance(property,room,title,priority,created_at) VALUES('MIAGUE',?,?,?,?)", (room, title, priority, core.utcnow()))
+                        cur = cx.execute('INSERT INTO maintenance(property,room,title,priority,created_at) VALUES(?,?,?,?,?)', (residence, room, title, priority, core.utcnow()))
                         query = 'SELECT * FROM maintenance WHERE id=?'
                     record = core.one(cx, query, (cur.lastrowid,))
                 elif route in ('task/update', 'maintenance/update'):
@@ -552,12 +663,12 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
                     query = 'SELECT * FROM tasks WHERE id=?' if table == 'tasks' else 'SELECT * FROM maintenance WHERE id=?'
                     record_id = int(payload['id'])
                     record = core.one(cx, query, (record_id,))
-                    if not record or record['property'] != 'MIAGUE':
+                    if not record:
                         raise LookupError('Record not found')
                     transitions = {'open': 'in_progress', 'in_progress': 'done' if table == 'tasks' else 'resolved'}
                     if transitions.get(record['status']) != state:
                         raise ValueError('Invalid status transition')
-                    query = "UPDATE tasks SET status=? WHERE id=? AND property='MIAGUE'" if table == 'tasks' else "UPDATE maintenance SET status=? WHERE id=? AND property='MIAGUE'"
+                    query = 'UPDATE tasks SET status=? WHERE id=?' if table == 'tasks' else 'UPDATE maintenance SET status=? WHERE id=?'
                     cx.execute(query, (state, record_id))
                     query = 'SELECT * FROM tasks WHERE id=?' if table == 'tasks' else 'SELECT * FROM maintenance WHERE id=?'
                     record = core.one(cx, query, (record_id,))
@@ -565,7 +676,7 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
                     amount, bid, label = int(payload['amount_xaf']), int(payload['booking_id']), core.clean(payload.get('label'), 110)
                     if not 0 < amount <= 5000000 or not label:
                         raise ValueError('Valid amount and label required')
-                    if not core.one(cx, "SELECT id FROM bookings WHERE id=? AND property='MIAGUE' AND status IN ('confirmed','checked_in','checked_out')", (bid,)):
+                    if not core.one(cx, "SELECT id FROM bookings WHERE id=? AND status IN ('confirmed','checked_in','checked_out')", (bid,)):
                         raise LookupError('Eligible booking not found')
                     cur = cx.execute('INSERT INTO charges(booking_id,label,amount_xaf,created_at) VALUES(?,?,?,?)', (bid, label, amount, core.utcnow()))
                     record = core.one(cx, 'SELECT * FROM charges WHERE id=?', (cur.lastrowid,))
@@ -579,9 +690,12 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
                 else:
                     a, b, reason = payload['checkin'], payload['checkout'], core.clean(payload.get('reason'), 120)
                     core.nights(a, b)
-                    if len(reason) < 4 or cx.execute("SELECT 1 FROM bookings WHERE property='MIAGUE' AND status IN ('pending','confirmed','checked_in') AND checkin<? AND checkout>? LIMIT 1", (b, a)).fetchone():
+                    residence = str(payload.get('property') or 'MIAGUE').upper()
+                    if residence not in core.PROPERTY_CODES:
+                        raise ValueError('Unknown residence')
+                    if len(reason) < 4 or cx.execute("SELECT 1 FROM bookings WHERE property=? AND status IN ('pending','confirmed','checked_in') AND checkin<? AND checkout>? LIMIT 1", (residence, b, a)).fetchone():
                         raise ValueError('Valid reason and unoccupied dates required')
-                    cur = cx.execute('INSERT INTO inventory_blocks(from_date,to_date,reason,created_at) VALUES(?,?,?,?)', (a, b, reason, core.utcnow()))
+                    cur = cx.execute('INSERT INTO inventory_blocks(from_date,to_date,reason,created_at,property) VALUES(?,?,?,?,?)', (a, b, reason, core.utcnow(), residence))
                     record = {'id':cur.lastrowid}
                 if route not in ('booking/create', 'booking/transition'):
                     cx.execute('INSERT INTO audit(actor,action,entity,reference,created_at) VALUES(?,?,?,?,?)', (s['username'], action, route, str(record['id']), core.utcnow()))
@@ -597,12 +711,12 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
         return jsonify(ok=True, mode='OPERATIONS_LOCAL', payment=cfg['payment_flag'], payment_gateway=payments.public_gateway_info(), property='MIAGUE')
 
     def lookup_receipt(params):
-        if not limit([('lookup:' + str(request.remote_addr), 10, 300)]):
+        if not limit([('lookup:' + client_ip(), 10, 300)]):
             return jsonify(error='Too many requests'), 429
         ref, email = core.clean(params.get('reference'), 24), core.clean(params.get('email'), 160).lower()
         cfg = payments.gateway_config()
         with db(path) as cx:
-            record = core.one(cx, 'SELECT id,reference,status,checkin,checkout,guests,estimate_xaf,phone FROM bookings WHERE reference=? AND email=?', (ref, email))
+            record = core.one(cx, 'SELECT id,reference,property,status,checkin,checkout,guests,estimate_xaf,phone FROM bookings WHERE reference=? AND email=?', (ref, email))
             if not record:
                 return jsonify(error='No matching request'), 404
             intent = payments.public_intent_view(cx, record['id'])
@@ -630,7 +744,7 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
 
     @app.post('/api/booking/public/nokash/payin')
     def nokash_public_payin():
-        if not limit([('nokash-payin:' + str(request.remote_addr), 6, 300)]):
+        if not limit([('nokash-payin:' + client_ip(), 6, 300)]):
             return jsonify(error='Too many requests'), 429
         if not payments.gateway_config()['enabled']:
             return jsonify(error='Online payments are not connected'), 503
@@ -650,7 +764,10 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
 
     @app.post('/api/booking/public/nokash/integration-checkout')
     def nokash_integration_checkout():
-        if not limit([('nokash-integration:' + str(request.remote_addr), 6, 300)]):
+        # The 200 XAF test checkout creates confirmed stays: off unless switched on for a test.
+        if os.environ.get('NOKASH_TEST_CHECKOUT') != 'YES':
+            return jsonify(error='Endpoint unavailable'), 404
+        if not limit([('nokash-integration:' + client_ip(), 6, 300)]):
             return jsonify(error='Too many requests'), 429
         cfg = payments.gateway_config()
         if not cfg['enabled']:
@@ -680,7 +797,7 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
 
     @app.post('/api/booking/public/nokash/status')
     def nokash_public_status():
-        if not limit([('nokash-status:' + str(request.remote_addr), 30, 300)]):
+        if not limit([('nokash-status:' + client_ip(), 30, 300)]):
             return jsonify(error='Too many requests'), 429
         if not payments.gateway_config()['enabled']:
             return jsonify(error='Online payments are not connected'), 503
@@ -797,22 +914,33 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
 
     @app.get('/api/booking/public/<name>')
     def public_read(name):
-        if not limit([('public-read:' + str(request.remote_addr), 120, 60)]):
+        if not limit([('public-read:' + client_ip(), 120, 60)]):
             return jsonify(error='Too many requests'), 429
         if name in ('quote', 'availability'):
+            wanted = request.args.get('property', 'miague')
+            monthly = wanted.upper() in core.MONTHLY_RATE_XAF
             with db(path) as cx:
-                quote = core.price_quote(cx, request.args.get('checkin'), request.args.get('checkout'), request.args.get('guests', 1), request.args.get('property', 'miague'))
-            quote.update(quote_status='INDICATIVE_AWAITING_STAFF', inventory_source='OPERATIONS_LOCAL_SQLITE')
+                if monthly:
+                    quote = core.monthly_quote(cx, wanted, request.args.get('checkin'), request.args.get('months'), request.args.get('guests', 1))
+                else:
+                    quote = core.price_quote(cx, request.args.get('checkin'), request.args.get('checkout'), request.args.get('guests', 1), wanted)
+                enabled = core.booking_enabled(cx, wanted.upper() if monthly else 'MIAGUE')
+            quote.update(quote_status='INDICATIVE_AWAITING_STAFF', inventory_source='OPERATIONS_LOCAL_SQLITE', booking_enabled=enabled)
+            if not enabled:
+                quote.update(available=False, available_rooms=0)
             if name == 'availability':
-                return jsonify(property='miague', available=quote['available'], available_rooms=quote['available_rooms'], room_count=quote['room_count'], nights=quote['nights'], total_indicative_xaf=quote['total_estimate_xaf'], currency='XAF', not_a_guaranteed_booking=True, breakdown=quote)
+                return jsonify(property=quote['property'], available=quote['available'], available_rooms=quote['available_rooms'], room_count=quote['room_count'], nights=quote['nights'], total_indicative_xaf=quote['total_estimate_xaf'], currency='XAF', not_a_guaranteed_booking=True, breakdown=quote)
             return jsonify(quote)
         if name == 'lookup':
             return lookup_receipt(request.args)
+        if name == 'properties':
+            with db(path) as cx:
+                return jsonify(properties=property_catalog.public_properties(cx))
         return jsonify(error='Endpoint unavailable'), 404
 
     @app.post('/api/booking/public/<name>')
     def public_write(name):
-        if not limit([('public-write:' + str(request.remote_addr), 12, 300)]):
+        if not limit([('public-write:' + client_ip(), 12, 300)]):
             return jsonify(error='Too many requests'), 429
         if name not in ('request', 'interest', 'contact'):
             return jsonify(error='Payment and external delivery are not configured'), 503
@@ -848,6 +976,8 @@ def create_app(database=DEFAULT_DB, key_path=None, nokash_transport=None):
                 prop = payload.get('property')
                 if prop not in ('ebene', 'amara'):
                     raise ValueError('Only future residences accept interest')
+                if not core.booking_enabled(cx, prop.upper()):
+                    raise ValueError('This residence is not accepting requests yet')
                 movein = core.clean(payload.get('movein'), 10)
                 if movein:
                     core.date.fromisoformat(movein)

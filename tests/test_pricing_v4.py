@@ -85,6 +85,8 @@ class PricingV4(unittest.TestCase):
   self.assertEqual(code,400);self.assertIn('Dates unavailable',data['error'])
  def test_09_disallowed_guests(self):
   self.assertEqual(self.quote(guests=100)[0],400)
+  self.assertEqual(self.quote(guests=3)[0],400)
+  self.assertEqual(self.booking(guests=3)[0],400)
  def test_10_no_payment_provider_enabled(self):
   self.assertEqual(self.call('/api/demo/flutterwave/webhook',{'data':{'id':101}})[0],503)
  def test_11_analytics_consent_endpoint_whitelist(self):

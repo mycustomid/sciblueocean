@@ -14,7 +14,7 @@ def migrate(cx):
 def create(cx, booking_id, discount_percent, actor, now):
     if isinstance(booking_id, bool) or not isinstance(booking_id, int) or booking_id < 1:
         raise ValueError('Invalid booking')
-    row = cx.execute("SELECT id,reference,guest,email,checkin,checkout,guests,nights,estimate_xaf,subtotal_xaf,original_estimate_xaf,discount_percent,discount_xaf,status,room_number FROM bookings WHERE id=? AND property='MIAGUE'", (booking_id,)).fetchone()
+    row = cx.execute("SELECT id,reference,guest,email,checkin,checkout,guests,nights,estimate_xaf,subtotal_xaf,original_estimate_xaf,discount_percent,discount_xaf,status,room_number,property FROM bookings WHERE id=?", (booking_id,)).fetchone()
     if not row or row['status'] == 'cancelled':
         raise LookupError('Booking not found or cancelled')
     booking = dict(row)

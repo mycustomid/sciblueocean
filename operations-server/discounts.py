@@ -16,7 +16,7 @@ def apply(cx, booking_id, percent, actor, now):
         raise ValueError('La remise doit être 0 ou comprise entre 5 et 20 pour cent.')
     row = cx.execute('''SELECT id,reference,status,estimate_xaf,subtotal_xaf,
             original_estimate_xaf,discount_percent,discount_xaf
-        FROM bookings WHERE id=? AND property='MIAGUE' ''', (booking_id,)).fetchone()
+        FROM bookings WHERE id=?''', (booking_id,)).fetchone()
     if not row:
         raise LookupError('Réservation introuvable.')
     item = dict(row)

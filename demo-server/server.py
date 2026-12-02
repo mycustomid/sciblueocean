@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE.parent/'integrations'/'payments'))
 from flutterwave_hosted import HostedCheckout, CheckoutOrder, CheckoutError, verify_webhook_hash_v3
 from settlement import reconcile_verified, PaymentMismatch
-from pricing import migrate as pricing_migrate, price_quote, blocked as pricing_blocked, occupied as pricing_occupied, any_booking_overlap as pricing_any_booking_overlap, available_rooms as pricing_available_rooms, MIAGUE_ROOM_COUNT
+from pricing import migrate as pricing_migrate, price_quote, blocked as pricing_blocked, occupied as pricing_occupied, any_booking_overlap as pricing_any_booking_overlap, available_rooms as pricing_available_rooms, room_count, valid_room, booking_enabled, room_codes, monthly_quote, add_months, MONTHLY_RATE_XAF, PROPERTY_CODES
 STATIC = (HERE.parent / 'public') if (HERE.parent / 'public' / 'experience').exists() else (HERE.parent / 'patch' / 'public')
 DB_DEFAULT = HERE / 'demo.sqlite3'
 DEMO_PASSWORD = os.environ.get('BLUE_OCEAN_DEMO_PASSWORD', 'demo-only-change-me')
@@ -36,11 +36,11 @@ ROLES = {
 }
 VIEWS = {
  'reception': {'dashboard','bookings','calendar','arrivals','guests','housekeeping','maintenance'},
- 'manager': {'dashboard','bookings','calendar','arrivals','guests','housekeeping','folios','payments','maintenance','reports','portfolio','companies','people','settings'},
+ 'manager': {'dashboard','bookings','calendar','arrivals','guests','housekeeping','folios','payments','maintenance','reports','portfolio','people','settings'},
  'housekeeping': {'dashboard','housekeeping'},
  'finance': {'dashboard','folios','payments','reports','bookings'},
  'maintenance': {'dashboard','maintenance'},
- 'owner': {'dashboard','bookings','calendar','arrivals','guests','housekeeping','folios','payments','maintenance','reports','portfolio','companies','people','settings'}
+ 'owner': {'dashboard','bookings','calendar','arrivals','guests','housekeeping','folios','payments','maintenance','reports','portfolio','people','settings'}
 }
 ACTION_ROLES = {
  'booking:create': {'reception','manager'},
@@ -151,21 +151,25 @@ def rows(cx,q,p=()):return [dict(r) for r in cx.execute(q,p).fetchall()]
 def one(cx,q,p=()):
  r=cx.execute(q,p).fetchone();return dict(r) if r else None
 
-def conflict(cx,checkin,checkout,exclude=None):
- return pricing_blocked(cx,checkin,checkout) or pricing_occupied(cx,checkin,checkout,exclude)
+def conflict(cx,checkin,checkout,exclude=None,code='MIAGUE'):
+ return pricing_blocked(cx,checkin,checkout,code) or pricing_occupied(cx,checkin,checkout,exclude,code)
 
 def room_conflict(cx,room_number,checkin,checkout,exclude=None):
- q="SELECT 1 FROM bookings WHERE property='MIAGUE' AND room_number=? AND status IN ('confirmed','checked_in') AND checkin<? AND checkout>? AND (? IS NULL OR id<>?) LIMIT 1"
+ # Room codes carry the property prefix, so the code alone identifies the room.
+ q="SELECT 1 FROM bookings WHERE room_number=? AND status IN ('confirmed','checked_in') AND checkin<? AND checkout>? AND (? IS NULL OR id<>?) LIMIT 1"
  return bool(cx.execute(q,(room_number,checkout,checkin,exclude,exclude)).fetchone())
 
 def create_booking(cx, payload, actor='guest'):
- if payload.get('property','miague').lower() not in ('miague','miague-studio'):
-  raise ValueError('Only Résidence Miague studio is currently open for requests')
+ requested=str(payload.get('property') or 'miague').lower()
+ if requested.upper() in MONTHLY_RATE_XAF:return create_monthly_booking(cx,payload,actor,requested.upper())
+ if requested not in ('miague','miague-studio'):
+  raise ValueError('Unknown residence')
  a=clean(payload.get('checkin'),10);b=clean(payload.get('checkout'),10);n=nights(a,b)
  guest=clean(payload.get('guest'),100);email=clean(payload.get('email'),160).lower()
  if not 2<=len(guest)<=100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email):raise ValueError('Valid guest name and email are required')
  guests=int(payload.get('guests',1))
- if not 1<=guests<=6:raise ValueError('Guests must be between 1 and 6')
+ if not 1<=guests<=2:raise ValueError('Miague studios accommodate 1 or 2 guests')
+ if actor=='guest' and not booking_enabled(cx):raise ValueError('Booking is currently closed for this residence')
  quote=price_quote(cx,a,b,guests)
  if not quote['available']:raise ValueError('Dates unavailable in demo inventory')
  phone=clean(payload.get('phone'),32)
@@ -178,8 +182,23 @@ def create_booking(cx, payload, actor='guest'):
  cx.execute('INSERT INTO audit(actor,action,entity,reference,created_at) VALUES (?,?,?,?,?)',(actor,'booking:create','booking',ref,now))
  return one(cx,'SELECT * FROM bookings WHERE reference=?',(ref,))
 
+def create_monthly_booking(cx,payload,actor,code):
+ guest=clean(payload.get('guest'),100);email=clean(payload.get('email'),160).lower()
+ if not 2<=len(guest)<=100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email):raise ValueError('Valid guest name and email are required')
+ if actor=='guest' and not booking_enabled(cx,code):raise ValueError('Booking is currently closed for this residence')
+ quote=monthly_quote(cx,code,clean(payload.get('checkin'),10),payload.get('months'),payload.get('guests',1))
+ if not quote['available']:raise ValueError('No room is available for these months')
+ identity_type=clean(payload.get('identity_type'),16) if actor != 'guest' else ''
+ identity_number=clean(payload.get('identity_number'),100) if actor != 'guest' else ''
+ if (identity_type or identity_number) and (identity_type not in ('CNI','PASSPORT') or not identity_number):raise ValueError('Valid identity document type and number are required')
+ ref='BO-'+secrets.token_hex(4).upper();now=utcnow()
+ cx.execute('''INSERT INTO bookings(reference,property,guest,email,phone,checkin,checkout,guests,nights,estimate_xaf,created_at,updated_at,subtotal_xaf,identity_type,identity_number)
+ VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',(ref,code,guest,email,clean(payload.get('phone'),32),quote['checkin'],quote['checkout'],quote['guests'],quote['nights'],quote['total_estimate_xaf'],now,now,quote['subtotal_xaf'],identity_type,identity_number))
+ cx.execute('INSERT INTO audit(actor,action,entity,reference,created_at) VALUES (?,?,?,?,?)',(actor,'booking:create','booking',ref,now))
+ return one(cx,'SELECT * FROM bookings WHERE reference=?',(ref,))
+
 def transition(cx,id,action,actor,early_checkin_confirmed=False):
- item=one(cx,'SELECT * FROM bookings WHERE id=? AND property=?',(id,'MIAGUE'))
+ item=one(cx,'SELECT * FROM bookings WHERE id=?',(id,))
  if not item:raise LookupError('Reservation not found')
  table={'confirm':('pending','confirmed'),'cancel':('pending','cancelled'),'checkin':('confirmed','checked_in'),'checkout':('checked_in','checked_out')}
  if action not in table:raise ValueError('Unknown transition')
@@ -189,7 +208,7 @@ def transition(cx,id,action,actor,early_checkin_confirmed=False):
  if early and early_checkin_confirmed is not True:raise ValueError('Early check-in requires explicit confirmation')
  if early and item.get('room_number') and room_conflict(cx,item['room_number'],iso_today(),item['checkout'],id):
   raise ValueError('Assigned room is already occupied for early check-in dates')
- if action=='confirm' and conflict(cx,item['checkin'],item['checkout'],id):raise ValueError('Confirmed stay overlaps an existing booking')
+ if action=='confirm' and conflict(cx,item['checkin'],item['checkout'],id,item['property']):raise ValueError('Confirmed stay overlaps an existing booking')
  today_str=iso_today()
  new_checkin=today_str if early else item['checkin']
  new_nights=max(1,(date.fromisoformat(item['checkout'])-date.fromisoformat(new_checkin)).days) if early else item['nights']
@@ -199,27 +218,27 @@ def transition(cx,id,action,actor,early_checkin_confirmed=False):
  return one(cx,'SELECT * FROM bookings WHERE id=?',(id,))
 
 def snapshot(cx,role):
- bookings=rows(cx,"SELECT id,reference,property,guest,email,phone,checkin,checkout,guests,nights,estimate_xaf,discount_percent,discount_xaf,status,room_number,created_at FROM bookings WHERE property='MIAGUE' ORDER BY id DESC")
+ bookings=rows(cx,"SELECT id,reference,property,guest,email,phone,checkin,checkout,guests,nights,estimate_xaf,discount_percent,discount_xaf,status,room_number,created_at FROM bookings ORDER BY id DESC")
  if role in ('reception','manager'):
-  identities={row['id']: row for row in rows(cx, "SELECT id,identity_type,identity_number FROM bookings WHERE property='MIAGUE'")}
+  identities={row['id']: row for row in rows(cx, "SELECT id,identity_type,identity_number FROM bookings")}
   for booking in bookings:
    booking.update(identities.get(booking['id'], {}))
  for booking in bookings:
   if booking['status']=='pending':
-   occupied= {r[0] for r in cx.execute("SELECT room_number FROM bookings WHERE property='MIAGUE' AND status IN ('confirmed','checked_in') AND checkin<? AND checkout>? AND room_number<>''",(booking['checkout'],booking['checkin']))}
-   blocked=pricing_blocked(cx,booking['checkin'],booking['checkout'])
-   booking['available_room_numbers']=[] if blocked else [f'MIAGUE-{n:02d}' for n in range(1,MIAGUE_ROOM_COUNT+1) if f'MIAGUE-{n:02d}' not in occupied]
+   occupied= {r[0] for r in cx.execute("SELECT room_number FROM bookings WHERE status IN ('confirmed','checked_in') AND checkin<? AND checkout>? AND room_number<>''",(booking['checkout'],booking['checkin']))}
+   blocked=pricing_blocked(cx,booking['checkin'],booking['checkout'],booking['property'])
+   booking['available_room_numbers']=[] if blocked else [room for room in room_codes(cx,booking['property']) if room not in occupied]
   else: booking['available_room_numbers']=[]
- tasks=rows(cx,"SELECT * FROM tasks WHERE property='MIAGUE' ORDER BY id DESC")
- m=rows(cx,"SELECT * FROM maintenance WHERE property='MIAGUE' ORDER BY id DESC")
- charges=rows(cx,"SELECT c.*,b.reference,b.status booking_status FROM charges c JOIN bookings b ON b.id=c.booking_id WHERE b.property='MIAGUE' ORDER BY c.id DESC")
- payments=rows(cx,"SELECT p.external_reference,p.amount_xaf,p.currency,p.state,p.provider_transaction_id,b.reference booking_reference FROM payment_intents p JOIN bookings b ON b.id=p.booking_id WHERE b.property='MIAGUE' ORDER BY p.id DESC") if role in ('manager','finance') else []
+ tasks=rows(cx,"SELECT * FROM tasks ORDER BY id DESC")
+ m=rows(cx,"SELECT * FROM maintenance ORDER BY id DESC")
+ charges=rows(cx,"SELECT c.*,b.reference,b.status booking_status FROM charges c JOIN bookings b ON b.id=c.booking_id ORDER BY c.id DESC")
+ payments=rows(cx,"SELECT p.external_reference,p.amount_xaf,p.currency,p.state,p.provider_transaction_id,b.reference booking_reference FROM payment_intents p JOIN bookings b ON b.id=p.booking_id ORDER BY p.id DESC") if role in ('manager','finance') else []
  today=iso_today()
  metrics={
  'arrivals':sum(x['status']=='confirmed' and x['checkin']==today for x in bookings),
  'departures':sum(x['status']=='checked_in' and x['checkout']==today for x in bookings),
  'pending':sum(x['status']=='pending' for x in bookings),
- 'units':MIAGUE_ROOM_COUNT,'units_available':pricing_available_rooms(cx,today,(date.fromisoformat(today)+timedelta(days=1)).isoformat()),'tasks_open':sum(x['status']=='open' for x in tasks),
+ 'units':sum(room_count(cx,c) for c in PROPERTY_CODES),'units_available':sum(pricing_available_rooms(cx,today,(date.fromisoformat(today)+timedelta(days=1)).isoformat(),code=c) for c in PROPERTY_CODES),'tasks_open':sum(x['status']=='open' for x in tasks),
  'tasks_progress':sum(x['status']=='in_progress' for x in tasks),
  'tasks_done':sum(x['status']=='done' for x in tasks),
  'folios_open':sum(x['status'] in ('checked_in','confirmed') for x in bookings),
@@ -237,11 +256,12 @@ def snapshot(cx,role):
   tasks=[];m=[]
   bookings=[{k:v for k,v in b.items() if k!='phone'} for b in bookings]
  if role=='reception':charges=[]
- calendar_bookings=rows(cx, "SELECT checkin,checkout,status,room_number FROM bookings WHERE property='MIAGUE' AND status IN ('pending','confirmed','checked_in','checked_out')") if role in ('reception','manager','owner') else []
- calendar_blocks=rows(cx, "SELECT from_date,to_date FROM inventory_blocks") if role in ('reception','manager','owner') else []
- report_daily=rows(cx, "SELECT substr(created_at,1,10) AS day,COUNT(*) AS count FROM bookings WHERE property='MIAGUE' GROUP BY substr(created_at,1,10) ORDER BY day DESC LIMIT 12") if role in ('owner','manager','finance') else []
+ calendar_bookings=rows(cx, "SELECT checkin,checkout,status,room_number,property FROM bookings WHERE status IN ('pending','confirmed','checked_in','checked_out')") if role in ('reception','manager','owner') else []
+ calendar_blocks=rows(cx, "SELECT from_date,to_date,property FROM inventory_blocks") if role in ('reception','manager','owner') else []
+ report_daily=rows(cx, "SELECT substr(created_at,1,10) AS day,COUNT(*) AS count FROM bookings GROUP BY substr(created_at,1,10) ORDER BY day DESC LIMIT 12") if role in ('owner','manager','finance') else []
  report_daily.reverse()
- return dict(bookings=bookings,calendar_bookings=calendar_bookings,calendar_blocks=calendar_blocks,report_daily=report_daily,today=today,tasks=tasks,maintenance=m,charges=charges,payments=payments,metrics=metrics,
+ residences=rows(cx,'SELECT code,enabled,units FROM properties ORDER BY CASE code WHEN \'MIAGUE\' THEN 0 WHEN \'EBENE\' THEN 1 ELSE 2 END')
+ return dict(residences=residences,bookings=bookings,calendar_bookings=calendar_bookings,calendar_blocks=calendar_blocks,report_daily=report_daily,today=today,tasks=tasks,maintenance=m,charges=charges,payments=payments,metrics=metrics,
   simulated_settlement_enabled=os.environ.get('BLUE_OCEAN_ENABLE_SIMULATED_SETTLEMENT')=='YES',
   demo=True,payment='DISABLED',upstream_pms='NOT_CONNECTED',currency='XAF')
 
@@ -490,7 +510,7 @@ class Handler(SimpleHTTPRequestHandler):
      bid=int(body.get('id'));act=clean(body.get('action'),12)
      room=clean(body.get('room_number'),20)
      if act=='confirm' and room:
-      if not re.fullmatch(r'MIAGUE-(?:0[1-9]|1[0-9]|2[0-5])',room):raise ValueError('Choose an available Miague room before confirming')
+      if not valid_room(cx,room):raise ValueError('Choose an available Miague room before confirming')
       b_rec=one(cx,"SELECT * FROM bookings WHERE id=? AND property='MIAGUE'",(bid,))
       if not b_rec:raise LookupError('Reservation not found')
       if room_conflict(cx,room,b_rec['checkin'],b_rec['checkout'],bid):raise ValueError('That room is already assigned for overlapping dates')

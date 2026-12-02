@@ -24,6 +24,10 @@ const publicErrors={
  'Guests must be between 1 and 6':['Choisissez entre 1 et 6 voyageurs.','Choose between 1 and 6 guests.'],
  'Guests must be an integer':['Choisissez un nombre entier de voyageurs.','Choose a whole number of guests.'],
  'Dates unavailable in demo inventory':['Aucune chambre n’est disponible pour ces dates.','No rooms are available for these dates.'],
+ 'No room is available for these months':['Aucune chambre n’est libre pour cette période.','No room is free for this period.'],
+ 'Choose a stay of 1 to 12 months':['Choisissez une durée de 1 à 12 mois.','Choose a stay of 1 to 12 months.'],
+ 'Booking is currently closed for this residence':['Les réservations sont actuellement fermées pour cette résidence.','Booking is currently closed for this residence.'],
+ 'This residence is not accepting requests yet':['Cette résidence n’accepte pas encore de demandes.','This residence is not accepting requests yet.'],
  'Only future residences accept interest':['Sélectionnez une résidence en développement.','Select a residence under development.'],
  'Message too short':['Veuillez saisir un message plus détaillé.','Please enter a longer message.'],
  'No matching request':['Aucune demande ne correspond à cette référence et cet e-mail.','No request matches this reference and email.'],
@@ -40,6 +44,7 @@ const publicErrors={
 };
 window.BOPublicError=(message,status)=>{const known=publicErrors[message];if(known)return known[lang==='fr'?0:1];if(status===429)return lang==='fr'?'Trop de demandes. Veuillez réessayer plus tard.':'Too many requests. Please try again later.';if(status>=400&&status<500)return lang==='fr'?'Vérifiez les informations saisies et réessayez.':'Check the information entered and try again.';return lang==='fr'?'Le service est indisponible. Veuillez réessayer.':'The service is unavailable. Please try again.';};
 const statusLabels={pending:['En attente','Pending'],confirmed:['Confirmée','Confirmed'],checked_in:['En séjour','Checked in'],checked_out:['Séjour terminé','Checked out'],cancelled:['Annulée','Cancelled'],awaiting_payment:['En attente de paiement','Awaiting payment'],paid:['Payé','Paid'],not_initiated:['Non initié','Not initiated'],failed:['Échec','Failed'],canceled:['Annulé','Canceled'],timeout:['Délai dépassé','Timed out']};
+const residence=code=>({EBENE:'Résidence Ebène',AMARA:'Résidence Amara'})[code]||'Résidence Miague';
 const localizedStatus=value=>{const pair=statusLabels[value];return pair?pair[lang==='fr'?0:1]:(lang==='fr'?'Non disponible':'Unavailable')};
 function nights(a,b){const start=new Date(a+'T00:00:00Z'),end=new Date(b+'T00:00:00Z');const n=Math.round((end-start)/86400000);if(!Number.isFinite(n)||n<1||n>180||start<new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z'))throw Error(L.date);return n;}
 function result(form,html,error=false){const el=q('[data-form-result]',form);if(el){el.classList.toggle('error',error);el.innerHTML=html;}else{const toast=q('[data-toast]');if(toast){toast.textContent=html.replace(/<[^>]+>/g,'');toast.hidden=false;setTimeout(()=>toast.hidden=true,6500)}}}
@@ -122,12 +127,45 @@ if(book){
  });
  book.addEventListener('click',async event=>{const button=event.target.closest('[data-copy]');if(!button)return;try{await navigator.clipboard.writeText(button.dataset.copy);button.textContent=L.copied}catch{button.textContent=button.dataset.copy}});
 }
+const monthly=q('[data-monthly-booking]');
+if(monthly){
+ const M=lang==='fr'?{pick:'Choisissez vos dates pour voir le montant et la disponibilité.',loading:'Vérification des disponibilités…',month:'mois',months:'mois',total:'Montant indicatif',left:(n,t)=>`${n} chambre(s) disponible(s) sur ${t}.`,none:'Aucune chambre n’est libre pour cette période.',closed:'Les réservations sont actuellement fermées pour cette résidence.',ack:'Veuillez accepter les conditions de la demande.',confirm:'Départ'}:{pick:'Choose your dates to see the amount and availability.',loading:'Checking availability…',month:'month',months:'months',total:'Indicative amount',left:(n,t)=>`${n} of ${t} rooms available.`,none:'No room is free for this period.',closed:'Booking is currently closed for this residence.',ack:'Please accept the booking request terms.',confirm:'Check-out'};
+ const out=q('[data-monthly-quote]'),submit=q('button[type=submit]',monthly);let serial=0,attempt=null,busy=false,saved=false;
+ const data=()=>({property:get(monthly,'property'),checkin:get(monthly,'checkin'),months:+get(monthly,'months'),guests:+get(monthly,'guests')});
+ const quoteFor=d=>api('/public/quote?'+QS(d));
+ const blockedText=live=>live.booking_enabled===false?M.closed:M.none;
+ async function refresh(){
+  const turn=++serial,d=data();
+  if(!d.property||!d.checkin){out.textContent=M.pick;return}
+  out.textContent=M.loading;
+  try{const live=await quoteFor(d);if(turn!==serial)return;
+   out.innerHTML=`<div class="bo-quote-dates">${xss(live.checkin)} → ${xss(live.checkout)}</div><div class="bo-quote-line"><span>${live.months} ${live.months===1?M.month:M.months} × ${cash(live.monthly_rate_xaf)}</span></div><div class="bo-quote-total"><span>${M.total}</span><strong>${cash(live.total_estimate_xaf)}</strong></div><p class="bo-room-availability">${live.available?xss(M.left(live.available_rooms,live.room_count)):xss(blockedText(live))}</p>`;
+  }catch(err){if(turn===serial)out.textContent=err.message}
+ }
+ if(param.has('months')){const m=monthly.elements.namedItem('months');if([...m.options].some(o=>o.value===param.get('months')))m.value=param.get('months')}
+ monthly.addEventListener('change',e=>{if(['property','checkin','months','guests'].includes(e.target.name)){saved=false;submit.disabled=false;refresh()}});
+ monthly.addEventListener('submit',async e=>{
+  e.preventDefault();if(busy||saved)return;busy=true;submit.disabled=true;
+  try{
+   if(!monthly.elements.namedItem('ack').checked)throw Error(M.ack);
+   const body={...data(),guest:get(monthly,'guest'),email:get(monthly,'email'),phone:get(monthly,'phone')},fingerprint=JSON.stringify(body);
+   if(!attempt||attempt.fingerprint!==fingerprint){
+    const live=await quoteFor(data());if(!live.available)throw Error(blockedText(live));
+    attempt={id:crypto.randomUUID(),fingerprint};
+   }
+   const answer=await api('/public/request',{method:'POST',body:JSON.stringify({...body,request_id:attempt.id})});
+   saveGuestContext(answer.reference,body.email);saved=true;
+   result(monthly,`<div><strong>${L.sent}: <code>${xss(answer.reference)}</code></strong></div><p>${L.pending} · ${xss(answer.checkin)} → ${xss(answer.checkout)}</p><p>${L.price}: ${cash(answer.estimate_xaf)}</p><p>${L.after}</p><div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;"><a class="button primary" href="${url('manage/?reference='+encodeURIComponent(answer.reference)+'&email='+encodeURIComponent(body.email))}">${lang==='fr'?'Suivre ma demande':'Track my request'}</a></div>`);
+  }catch(err){result(monthly,xss(err.message),true)}finally{busy=false;submit.disabled=saved}
+ });
+ refresh();
+}
 async function lookup(form){const reference=get(form,'reference'),email=get(form,'email');const data=await api('/public/lookup',{method:'POST',body:JSON.stringify({reference,email})});return data.booking;}
 const manage=q('[data-booking-lookup]');manage?.addEventListener('submit',async e=>{
   e.preventDefault();
   try{
     const b=await lookup(manage);
-    result(manage,`<strong>${xss(b.reference)}</strong>
+    result(manage,`<strong>${xss(b.reference)}</strong><p>${xss(residence(b.property))}</p>
 <p>${xss(b.checkin)} → ${xss(b.checkout)} · ${xss(b.guests??'—')} ${lang==='fr'?'voyageurs':'guests'}</p>
 <p>${L.status}: <strong>${xss(localizedStatus(b.status))}</strong></p>
 <p>${L.price}: ${cash(b.estimate_xaf)}</p>
@@ -170,7 +208,7 @@ if(pay){
   }
   function draw(){
     const b=current,p=b.payment||{state:'not_initiated'},st=p.state;
-    let html=`<strong>${xss(b.reference)}</strong><p>${xss(b.checkin)} → ${xss(b.checkout)}</p><p>${L.status}: ${xss(localizedStatus(b.status))} · ${chip(st)}</p><p>${T.amount}: <strong>${cash(b.payable_xaf)}</strong></p>`;
+    let html=`<strong>${xss(b.reference)}</strong><p>${xss(residence(b.property))}</p><p>${xss(b.checkin)} → ${xss(b.checkout)}</p><p>${L.status}: ${xss(localizedStatus(b.status))} · ${chip(st)}</p><p>${T.amount}: <strong>${cash(b.payable_xaf)}</strong></p>`;
     if(st==='paid'){html+=`<div class="bo-pay-panel is-paid" role="status"><strong>${T.paid}</strong><p>${T.paidMsg}</p><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><button type="button" class="button outline" data-action="print-customer-voucher">${T.print}</button></div>`}
     else if(st==='pending'){const ussd=p.payment_method==='ORANGE_MONEY'?'#150#':'*126#';html+=`<div class="bo-pay-panel" role="status"><strong>${T.wait}</strong><div class="bo-ussd-box">${xss(ussd)}</div><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-check>${T.check}</button></div><p class="quiet" data-pay-note></p></div>`}
     else if(b.can_pay){
@@ -204,4 +242,50 @@ const contact=q('[data-contact]');contact?.addEventListener('submit',async e=>{e
 const selectedStay={};for(const key of ['checkin','checkout','guests'])if(param.has(key))selectedStay[key]=param.get(key);if(Object.keys(selectedStay).length)qa('a[href]').forEach(a=>{const target=new URL(a.href,location.href);if(target.origin===location.origin&&(/\/stays\/miague\/$/.test(target.pathname)||/\/booking\/$/.test(target.pathname))){for(const [key,value]of Object.entries(selectedStay))target.searchParams.set(key,value);a.href=target.pathname+target.search;}});
 const searchResults=q('[data-search-results]');if(searchResults&&param.has('checkin')&&param.has('checkout')){const a=param.get('checkin'),b=param.get('checkout'),selected=param.get('property')||'all';try{const n=nights(a,b);const cards=qa('.property-card',searchResults);cards.forEach(card=>{if(selected!=='all'&&!card.querySelector('h3')?.textContent.toLowerCase().includes(selected==='miague'?'miague':selected)){card.hidden=true;card.style.display='none';}const p=q('.property-copy>p',card);if(p&&card.dataset.status==='active')p.textContent=`${n} ${L.nights} · ${L.availability}`;const btn=q('.round-link',card);if(btn&&card.dataset.status==='active')btn.href=url('booking/?'+QS({checkin:a,checkout:b,guests:param.get('guests')||2}))});const count=q('.results-title>span');if(count)count.textContent=String(cards.filter(card=>!card.hidden).length).padStart(2,'0');api('/public/quote?'+QS({checkin:a,checkout:b,guests:param.get('guests')||1,property:'miague'})).then(data=>{const card=q('.property-card[data-status=active]',searchResults);if(card&&data.available){const p=q('.property-copy>p',card);if(p)p.textContent=`${data.nights} ${L.nights} · ${cash(data.total_estimate_xaf)} · ${L.availability}`;}if(!data.available){const card=q('.property-card[data-status=active]',searchResults);if(card){card.classList.add('unavailable');q('.property-copy>p',card).textContent=L.unavailable;q('.round-link',card).href=url('stays/miague/')}}}).catch(()=>{const p=document.createElement('p');p.className='info-note';p.textContent=L.unconnected;searchResults.prepend(p)});}catch(err){searchResults.innerHTML=`<p class="info-note">${xss(err.message)}</p>`}}
 const dialog=q('[data-gallery-dialog]');qa('[data-lightbox]').forEach(b=>b.addEventListener('click',()=>{if(dialog){q('img',dialog).src=b.dataset.lightbox;dialog.showModal()}}));q('[data-close-dialog]')?.addEventListener('click',()=>dialog?.close());dialog?.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+})();
+
+/* Follow the owner's switch on public pages. The server enforces it; static copy
+   stays as the fallback when the service is unreachable. */
+(()=>{'use strict';
+const all=(s,r=document)=>[...r.querySelectorAll(s)];
+const en=document.documentElement.lang.startsWith('en');
+const here=slug=>location.pathname.includes('/stays/'+slug+'/');
+const retext=(el,value)=>{const node=[...el.childNodes].reverse().find(n=>n.nodeType===3&&n.textContent.trim());if(node)node.textContent=' '+value};
+// style.display, because layout CSS overrides the hidden attribute on forms and buttons.
+const closeOff=(el,message)=>{el.style.display='none';const p=document.createElement('p');p.className='info-note';p.setAttribute('role','status');p.dataset.bookingClosed='';p.textContent=message;el.before(p)};
+function flags(slug,label,active){all('article.property-card').filter(c=>c.querySelector(`a[href$="/stays/${slug}/"]`)).forEach(card=>{card.dataset.status=active?'active':'planned';all('.property-flag',card).forEach(x=>{x.textContent=label;x.classList.toggle('planned',!active);x.classList.toggle('active',active)})})}
+fetch('/api/booking/public/properties',{headers:{Accept:'application/json'},cache:'no-store'}).then(r=>r.ok?r.json():null).then(data=>{
+ const rows=data?.properties||[];
+ rows.forEach(p=>{const slug=p.code.toLowerCase();
+  if(p.billing==='nightly'){
+   all('p').filter(x=>!x.children.length&&x.textContent.includes('Miague')).forEach(x=>{x.textContent=x.textContent.replace(/\d+ (chambres|rooms)/,p.units+' $1')});
+   if(p.enabled)return;
+   const message=en?'Booking for Résidence Miague is currently closed.':'Les réservations pour la Résidence Miague sont actuellement fermées.';
+   all('[data-guest-booking], [data-search-bar]').forEach(f=>closeOff(f,message));
+   flags(slug,en?'Booking closed':'Réservation fermée',false);return}
+  const monthlyForm=document.querySelector('[data-monthly-booking]');
+  if(!p.enabled){
+   const message=en?`${p.name} is not accepting requests yet.`:`${p.name} n’accepte pas encore de demandes.`;
+   monthlyForm?.elements.property.querySelector(`option[value="${slug}"]`)?.remove();
+   if(here(slug))all('.booking-panel a.button').forEach(a=>closeOff(a,message));return}
+  const label=(en?'Now open':'Ouverte')+' · '+p.units+' '+(en?'rooms':'chambres');
+  const note=en?`${p.name} is open with ${p.units} rooms. Book by the month and pay by Mobile Money once the team confirms.`:`${p.name} est ouverte avec ${p.units} chambres. Réservez au mois et payez par Mobile Money après confirmation par l’équipe.`;
+  flags(slug,label,true);
+  all('article.property-card').filter(c=>c.querySelector(`a[href$="/stays/${slug}/"]`)).forEach(c=>{const copy=c.querySelector('.property-copy p');if(copy)copy.textContent=note});
+  if(!here(slug))return;
+  all('.booking-panel a.button').forEach(a=>{a.href='/experience/'+(en?'en/':'')+'booking/monthly/?property='+slug;retext(a,en?'Book this residence':'Réserver cette résidence');const first=[...a.childNodes].find(n=>n.nodeType===3&&n.textContent.trim());if(first)first.textContent=first.textContent.trim()+' '});
+  all('.status.planned').forEach(x=>{x.textContent=label});
+  const lead=document.querySelector('.property-head p');if(lead)lead.textContent=note;
+  all('.room-capacity-note').forEach(x=>{x.hidden=true});
+  all('.detail-note, .amenities li, .booking-panel p').forEach(x=>{if(/construction|development|développement/i.test(x.textContent))retext(x,x.matches('li')?label:note)});
+ });
+ const stayForm=document.querySelector('[data-monthly-booking]');
+ if(stayForm&&rows.length){const select=stayForm.elements.property;
+  if(!select.options.length)closeOff(stayForm,en?'Booking for these residences is not open yet.':'Les réservations pour ces résidences ne sont pas encore ouvertes.');
+  else select.dispatchEvent(new Event('change',{bubbles:true}))}
+ const interest=document.querySelector('[data-interest-form]');
+ if(interest&&rows.length){const select=interest.elements.property;
+  [...select.options].forEach(o=>{if(!rows.some(p=>p.code.toLowerCase()===o.value&&p.enabled))o.remove()});
+  if(!select.options.length)closeOff(interest,en?'Requests for these residences are not open yet.':'Les demandes pour ces résidences ne sont pas encore ouvertes.')}
+}).catch(()=>{});
 })();

@@ -1,12 +1,9 @@
-"""Manager-maintained labels for the existing 25 Miague rooms.
+"""Manager-maintained labels for the rooms of every residence.
 
 Callers must enforce manager-only access and CSRF before invoking write_room.
 Stable room numbers remain authoritative for assignment and conflict checks.
 """
-import re
 from datetime import datetime, timezone
-
-ROOM_RE = re.compile(r'MIAGUE-(?:0[1-9]|1[0-9]|2[0-5])\Z')
 
 def migrate(cx):
     cx.execute('''CREATE TABLE IF NOT EXISTS room_catalog (
@@ -16,16 +13,18 @@ def migrate(cx):
     )''')
 
 def list_rooms(cx):
+    from pricing import PROPERTY_CODES, room_codes
     stored = {row['room_number']: dict(row) for row in cx.execute(
         'SELECT room_number,display_name,updated_at FROM room_catalog')}
-    return [stored.get(f'MIAGUE-{n:02d}', {
-        'room_number': f'MIAGUE-{n:02d}', 'display_name': f'Chambre {n:02d}',
-        'updated_at': None}) for n in range(1, 26)]
+    return [stored.get(number, {
+        'room_number': number, 'display_name': f"Chambre {number.rsplit('-', 1)[1]}",
+        'updated_at': None}) for code in PROPERTY_CODES for number in room_codes(cx, code)]
 
 def write_room(cx, payload, actor):
     number = str(payload.get('room_number', ''))
     name = str(payload.get('display_name', '')).strip()
-    if not ROOM_RE.fullmatch(number):
+    from pricing import valid_room
+    if not valid_room(cx, number, number.split('-')[0]):
         raise ValueError('Unknown room')
     if not 1 <= len(name) <= 80 or any(ord(c) < 32 for c in name):
         raise ValueError('Room name must contain 1 to 80 characters')
