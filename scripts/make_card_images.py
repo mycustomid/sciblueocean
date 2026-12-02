@@ -5,7 +5,9 @@ from PIL import Image
 ASSETS = pathlib.Path(__file__).resolve().parents[1] / 'public' / 'experience' / 'assets'
 OUT = ASSETS / 'v2'
 OUT.mkdir(exist_ok=True)
-for name in ['miague-hero', 'miague-detail', 'miague-side', 'parking', 'parking-2', 'ebene', 'ebene-roof', 'amara', 'amara-roof']:
+(OUT / 'rooms').mkdir(exist_ok=True)
+ROOMS = [f'rooms/{k}-{i}' for k in ('classic', 'comfort', 'suite') for i in (1, 2, 3)]
+for name in ['miague-hero', 'miague-detail', 'miague-side', 'parking', 'parking-2', 'ebene', 'ebene-roof', 'amara', 'amara-roof'] + ROOMS:
     im = Image.open(ASSETS / f'{name}.webp').convert('RGB')
     ratio = 640 / im.width
     im = im.resize((640, round(im.height * ratio)), Image.LANCZOS)

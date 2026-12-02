@@ -583,3 +583,20 @@ body.has-mbar { padding-bottom: 84px; }
 .ftr-base a { display: inline; padding: 0; font-size: 13px; text-decoration: underline; }
 .toast { position: fixed; left: 50%; bottom: 96px; translate: -50% 0; z-index: 300; background: var(--color-ink); color: #fff; border-radius: 12px; padding: 12px 18px; font-size: 15px; box-shadow: var(--shadow-pop); max-width: calc(100vw - 32px); }
 @media print { .hdr, .ftr, .mbar, .toast { display: none !important; } }
+
+/* Room types on the listing page */
+.rt-grid { display: grid; gap: 20px; grid-template-columns: 1fr; margin-top: 20px; }
+@media (min-width: 720px) { .rt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rt-card { border: 1px solid #e4e1db; border-radius: 18px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
+.rt-media { aspect-ratio: 4 / 3; background: #ece9e2; }
+.rt-media .card-track { height: 100%; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rt-media .card-track::-webkit-scrollbar { display: none; }
+.rt-media .card-slide { flex: 0 0 100%; scroll-snap-align: start; }
+.rt-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rt-body { padding: 16px 18px 18px; display: grid; gap: 8px; }
+.rt-body h3 { font-size: 18px; margin: 0; }
+.rt-body p { margin: 0; color: var(--color-muted); font-size: 14.5px; line-height: 1.5; }
+.rt-body .rt-facts { color: var(--color-ink); font-weight: 600; font-size: 14px; }
+.rt-chips { display: flex; flex-wrap: wrap; gap: 6px 8px; margin: 4px 0 0; padding: 0; list-style: none; }
+.rt-chips li { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 10px; border: 1px solid #e4e1db; border-radius: 999px; }
+.rt-chips svg { width: 14px; height: 14px; }

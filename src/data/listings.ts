@@ -26,7 +26,14 @@ export type AmenityId =
   | 'gym'
   | 'kids'
   | 'padel'
-  | 'rooftop';
+  | 'rooftop'
+  | 'ac'
+  | 'wifi'
+  | 'hotwater'
+  | 'tv'
+  | 'kitchen'
+  | 'balcony'
+  | 'living';
 
 export const AMENITIES: Record<AmenityId, { icon: string; label: L10n }> = {
   'private-studio': { icon: 'home', label: { fr: 'Studio privé', en: 'Private studio' } },
@@ -43,6 +50,13 @@ export const AMENITIES: Record<AmenityId, { icon: string; label: L10n }> = {
   kids: { icon: 'smile', label: { fr: 'Espace de jeux pour enfants', en: 'Children’s play area' } },
   padel: { icon: 'ball', label: { fr: 'Terrain de paddle', en: 'Padel court' } },
   rooftop: { icon: 'sun', label: { fr: 'Rooftop aménagé', en: 'Furnished rooftop' } },
+  ac: { icon: 'snow', label: { fr: 'Climatisation', en: 'Air conditioning' } },
+  wifi: { icon: 'wifi', label: { fr: 'Wi-Fi', en: 'Wi-Fi' } },
+  hotwater: { icon: 'drop', label: { fr: 'Eau chaude', en: 'Hot water' } },
+  tv: { icon: 'tv', label: { fr: 'Télévision', en: 'Television' } },
+  kitchen: { icon: 'utensils', label: { fr: 'Cuisine équipée', en: 'Equipped kitchen' } },
+  balcony: { icon: 'door', label: { fr: 'Balcon', en: 'Balcony' } },
+  living: { icon: 'home', label: { fr: 'Salon séparé', en: 'Separate living room' } },
 };
 
 export type Billing = 'nightly' | 'monthly';
@@ -57,6 +71,17 @@ export interface RoomType {
   maxGuests: number;
   amenities: AmenityId[];
   /** Photos of this room type. Empty = use the residence photos. */
+  photos: Photo[];
+}
+
+export interface RoomCategory {
+  id: string;
+  title: L10n;
+  text: L10n;
+  size: number; // m2
+  maxGuests: number;
+  bed: L10n;
+  amenities: AmenityId[];
   photos: Photo[];
 }
 
@@ -76,6 +101,8 @@ export interface Residence {
   description: L10n[];
   highlights: { icon: string; title: L10n; text: L10n }[];
   roomTypes: RoomType[];
+  /** Room categories shown on the listing page (informational; the team assigns the room at confirmation). */
+  categories?: RoomCategory[];
 }
 
 const A = '/experience/assets/';
@@ -86,10 +113,31 @@ const photo = (file: string, width: number, height: number, fr: string, en: stri
   alt: { fr, en },
 });
 
+const room = (file: string, fr: string, en: string) => photo('rooms/' + file + '.webp', 1200, 900, fr, en);
+const classicPhotos: Photo[] = [
+  room('classic-1', 'Chambre Classic avec lit double', 'Classic room with a double bed'),
+  room('classic-2', 'Coin détente de la chambre Classic', 'Seating corner in the Classic room'),
+  room('classic-3', 'Salle d’eau de la chambre Classic', 'Bathroom of the Classic room'),
+];
+const comfortPhotos: Photo[] = [
+  room('comfort-1', 'Chambre Confort lumineuse', 'Bright Comfort room'),
+  room('comfort-2', 'Séjour de la chambre Confort', 'Living area of the Comfort room'),
+  room('comfort-3', 'Coin cuisine de la chambre Confort', 'Kitchenette of the Comfort room'),
+];
+const suitePhotos: Photo[] = [
+  room('suite-1', 'Suite avec salon séparé', 'Suite with a separate living room'),
+  room('suite-2', 'Chambre de la Suite', 'Bedroom of the Suite'),
+  room('suite-3', 'Salle de bain de la Suite', 'Bathroom of the Suite'),
+];
+
 const miaguePhotos: Photo[] = [
   photo('miague-hero.webp', 1024, 1536, 'Façade de la Résidence Miague à Bonapriso', 'Facade of Résidence Miague in Bonapriso'),
+  classicPhotos[0],
+  comfortPhotos[0],
+  suitePhotos[0],
   photo('miague-detail.webp', 1024, 1536, 'Entrée couverte de la résidence', 'Covered entrance of the residence'),
   photo('miague-side.webp', 1024, 1536, 'Façade latérale avec balcons', 'Side facade with balconies'),
+  classicPhotos[1], comfortPhotos[1], suitePhotos[1],
   photo('parking.webp', 1024, 1536, 'Parking au rez-de-chaussée', 'Ground-floor parking'),
   photo('parking-2.webp', 1024, 1536, 'Parking et accès intérieur', 'Parking and inside access'),
 ];
@@ -144,8 +192,37 @@ export const RESIDENCES: Residence[] = [
         title: { fr: 'Studio à Bonapriso', en: 'Studio in Bonapriso' },
         subtitle: { fr: 'Studio privé · Résidence Miague', en: 'Private studio · Résidence Miague' },
         maxGuests: 2,
-        amenities: ['private-studio', 'secure', 'parking', 'team'],
+        amenities: ['private-studio', 'ac', 'wifi', 'hotwater', 'tv', 'kitchen', 'secure', 'parking', 'team'],
         photos: [],
+      },
+    ],
+    categories: [
+      {
+        id: 'classic',
+        title: { fr: 'Chambre Classic', en: 'Classic room' },
+        text: { fr: 'Une chambre simple et calme pour une ou deux personnes, avec salle d’eau privée.', en: 'A calm, simple room for one or two guests with a private bathroom.' },
+        size: 22, maxGuests: 2,
+        bed: { fr: '1 lit double', en: '1 double bed' },
+        amenities: ['ac', 'wifi', 'hotwater', 'tv'],
+        photos: classicPhotos,
+      },
+      {
+        id: 'comfort',
+        title: { fr: 'Chambre Confort', en: 'Comfort room' },
+        text: { fr: 'Plus d’espace, un coin cuisine et un balcon pour les séjours de quelques nuits.', en: 'More space, a kitchenette and a balcony for stays of a few nights.' },
+        size: 28, maxGuests: 2,
+        bed: { fr: '1 lit double', en: '1 double bed' },
+        amenities: ['ac', 'wifi', 'hotwater', 'tv', 'kitchen', 'balcony'],
+        photos: comfortPhotos,
+      },
+      {
+        id: 'suite',
+        title: { fr: 'Suite', en: 'Suite' },
+        text: { fr: 'Salon séparé, chambre fermée et cuisine équipée, pour les séjours plus longs ou en petit groupe.', en: 'A separate living room, closed bedroom and equipped kitchen for longer stays or small groups.' },
+        size: 45, maxGuests: 3,
+        bed: { fr: '1 lit double + canapé-lit', en: '1 double bed + sofa bed' },
+        amenities: ['ac', 'wifi', 'hotwater', 'tv', 'kitchen', 'balcony', 'living'],
+        photos: suitePhotos,
       },
     ],
   },
