@@ -43,3 +43,19 @@ Staff Studio (`/studio/*`), `php-server`, `operations-server`, `demo-server`, de
 ## SEO
 Indexing stays OFF by default (as today: `noindex` + robots disallow) behind one switch, `PUBLIC_INDEXABLE=1` at build time.
 Everything else (JSON-LD, hreflang, canonical, OG, sitemap) is generated either way.
+
+## What is placeholder / data dependent
+- Room types: only the Miague studio and one monthly type per monthly residence exist (`src/data/listings.ts`). More types, sizes,
+  amenities and photos plug in through `room-types-adapter.ts`; the room-type chooser on the listing page is already in the data model.
+- Photos: Miague has exterior, entrance and parking photos only (no studio interior). Ebène and Amara are architectural renders and are labelled as such.
+- Reviews: `src/data/reviews.ts` is empty, so no review block, rating or count is rendered.
+- Map: schematic street grid (no tiles, no third-party host). Pin positions are not real geography and the caption says so.
+- Availability calendar: the API has no per-day availability endpoint, so the calendar picks dates and the quote tells availability.
+- Fonts: system sans stack (no font package installed).
+
+## Verification
+`npm run build`, then `python tests/redesign_v2_browser.py` (Brave via Playwright, throw-away DB through `tests/serve_local.py`).
+Checks: 40 routes without price text before dates, no horizontal scroll at 390px, alt + width/height on all images, canonical/hreflang/JSON-LD,
+live quote on cards / listing / map pins, request submission + manage + payment lookup, monthly request, contact and interest forms,
+keyboard calendar, focus-trapped dialogs, PWA manifest + service worker. Screenshots: `previews/redesign-v2/`.
+`python scripts/package_hostinger.py` still produces the archive with no forbidden files (not uploaded).

@@ -187,7 +187,7 @@ const breadcrumb = {
 
   <dialog class="sheet gallery" data-gallery aria-labelledby="gal-t">
     <div class="gal-top"><button type="button" class="icon-btn" data-close aria-label={t('l.closeGallery')}><Icon name="x" /></button><h2 id="gal-t" style="font-size:16px">{type.title[lang]} · {t('l.photos')}</h2><span style="width:40px"></span></div>
-    <div class="gal-list">
+    <div class="gal-list" tabindex="0" role="region" aria-label={t('l.photos')}>
       {photos.map((p, i) => (
         <figure data-gal-item={i}><img src={p.src} width={p.width} height={p.height} alt={p.alt[lang]} loading="lazy" decoding="async" /><figcaption>{i + 1} / {photos.length} · {p.alt[lang]}</figcaption></figure>
       ))}

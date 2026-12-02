@@ -264,6 +264,15 @@ export function wireDialog(d: HTMLDialogElement) {
   d.addEventListener('close', () => lockScroll(document.querySelector('dialog[open]') !== null));
   d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
   d.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => d.close()));
+  // Keep Tab inside the dialog (wraps instead of leaving to the browser UI).
+  d.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const items = [...d.querySelectorAll<HTMLElement>('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')].filter((el) => el.offsetParent !== null || el === document.activeElement);
+    if (!items.length) return;
+    const first = items[0], last = items[items.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
 }
 export const listingById = (id: string) => data.listings.find((l) => l.id === id);
 export const listingBySlug = (slug: string) => data.listings.find((l) => l.slug === slug);
