@@ -14,3 +14,6 @@ operations-server/private/
 *.sqlite3-shm
 QA/operations-*.log
 QA/tmppw39popu/
+.vercel
+.env*
+sbo-hostinger.zip

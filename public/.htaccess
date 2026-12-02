@@ -5,17 +5,9 @@ RewriteBase /
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
-# Proxy /api requests to VPS Operations Backend
-<IfModule mod_proxy.c>
-  SSLProxyEngine on
-  RewriteRule ^api/staff/(.*)$ https://sciblueocean-api.163.61.44.41.sslip.io/api/staff/$1 [P,L]
-  RewriteRule ^api/booking/(.*)$ https://sciblueocean-api.163.61.44.41.sslip.io/api/booking/$1 [P,L]
-</IfModule>
-
-# If mod_proxy is not enabled, forward to PHP proxy fallback
-<IfModule !mod_proxy.c>
-  RewriteRule ^api/(.*)$ /api_proxy.php?path=$1 [QSA,L]
-</IfModule>
+# The operations API runs on this host. Its source folder is never served.
+RewriteRule ^api_app(/|$) - [F,L]
+RewriteRule ^api/(staff|booking)/ api.php [L]
 
 # Clean URL directory index handling
 RewriteCond %{REQUEST_FILENAME} -d
