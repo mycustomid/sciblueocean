@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import type { Lang } from '../data/listings';
+const { lang } = Astro.props as { lang: Lang };
+const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
+---
+<Base lang={lang} route="payment/" legacy noindex page="payment" title={tx('Suivi du paiement · SCI Blue Ocean', 'Payment tracking · SCI Blue Ocean')} description={tx('Réglez votre séjour par Mobile Money après confirmation de la réservation.', 'Pay for your stay by Mobile Money once the reservation is confirmed.')}>
+  <PageHead eyebrow="PAIEMENT · XAF" h1={tx('Un règlement en confiance.', 'Pay with confidence.')} lead={tx('Le paiement n’est proposé qu’après confirmation de la réservation et vérification du montant.', 'Payment opens only after staff confirm your reservation and verify the final amount.')} />
+  <div class="wrap-narrow pg-body" style="max-width:1000px">
+    <div class="two-col" style="align-items:start">
+      <form class="panel" data-payment-lookup>
+        <h2>{tx('Suivi sécurisé', 'Secure payment tracking')}</h2>
+        <div class="form-grid">
+          <label class="field"><span>{tx('Référence de la demande', 'Booking reference')}</span><input name="reference" required placeholder="BO-XXXXXXXX" autocomplete="off" /></label>
+          <label class="field"><span>{tx('Adresse e-mail', 'Email address')}</span><input type="email" name="email" required /></label>
+        </div>
+        <button class="btn btn-primary" type="submit">{tx('Consulter le statut du paiement', 'Check payment status')}</button>
+        <div class="result" data-form-result role="status" aria-live="polite"></div>
+      </form>
+      <aside class="panel">
+        <h3>{tx('Comment ça marche', 'How it works')}</h3>
+        <span class="pay-chip" data-gateway-status>…</span>
+        <p>{tx('Une fois votre réservation confirmée par notre équipe, réglez directement par MTN MoMo ou Orange Money : vous validez la demande sur votre téléphone.', 'Once our team confirms your reservation, pay directly with MTN MoMo or Orange Money: you approve the request on your phone.')}</p>
+        <p style="font-size:14px">{tx('Si un paiement est en attente, vérifiez son statut avant de réessayer. Le retour navigateur ne prouve pas le règlement.', 'For pending payments, check the status before trying again. A browser redirect does not prove that payment cleared.')}</p>
+        <small>{tx('Paiement Mobile Money opéré par NOKASH. Seul le serveur confirme le règlement.', 'Mobile Money payments are processed by NOKASH. Only our server confirms payment.')}</small>
+      </aside>
+    </div>
+  </div>
+</Base>

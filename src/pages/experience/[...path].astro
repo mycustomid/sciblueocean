@@ -1,8 +1,17 @@
 ---
 import { ROUTES } from '../../routes';
+import { INFO } from '../../data/pages';
 import HomeView from '../../views/HomeView.astro';
 import ListingView from '../../views/ListingView.astro';
 import SearchView from '../../views/SearchView.astro';
+import BookingView from '../../views/BookingView.astro';
+import BookingMonthlyView from '../../views/BookingMonthlyView.astro';
+import MonthlyView from '../../views/MonthlyView.astro';
+import ManageView from '../../views/ManageView.astro';
+import PaymentView from '../../views/PaymentView.astro';
+import ContactView from '../../views/ContactView.astro';
+import AppView from '../../views/AppView.astro';
+import InfoView from '../../views/InfoView.astro';
 
 export function getStaticPaths() {
   const out = [];
@@ -15,8 +24,17 @@ export function getStaticPaths() {
   return out;
 }
 const { lang, route } = Astro.props;
+const stay = route.startsWith('stays/') && route !== 'stays/';
 ---
 {route === '' && <HomeView lang={lang} />}
-{route === 'search/' && <SearchView lang={lang} />}
 {route === 'stays/' && <HomeView lang={lang} variant="stays" />}
-{route.startsWith('stays/') && route !== 'stays/' && <ListingView lang={lang} slug={route.split('/')[1]} />}
+{stay && <ListingView lang={lang} slug={route.split('/')[1]} />}
+{route === 'search/' && <SearchView lang={lang} />}
+{route === 'booking/' && <BookingView lang={lang} />}
+{route === 'booking/monthly/' && <BookingMonthlyView lang={lang} />}
+{route === 'monthly/' && <MonthlyView lang={lang} />}
+{route === 'manage/' && <ManageView lang={lang} />}
+{route === 'payment/' && <PaymentView lang={lang} />}
+{route === 'contact/' && <ContactView lang={lang} />}
+{route === 'app/' && <AppView lang={lang} />}
+{INFO[route] && <InfoView lang={lang} route={route} />}

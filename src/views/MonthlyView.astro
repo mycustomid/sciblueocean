@@ -1,0 +1,59 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import ListingCard from '../components/ListingCard.astro';
+import { listingsFrom, type Lang } from '../data/listings';
+import { L } from '../i18n/strings';
+const { lang } = Astro.props as { lang: Lang };
+const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
+const base = L(lang);
+const monthly = listingsFrom().filter((l) => l.type.billing === 'monthly');
+const comfort = lang === 'fr'
+  ? ['Des matériaux de qualité et des finitions haut de gamme.', 'Des espaces optimisés et des agencements fonctionnels.', 'Des installations domotiques pour simplifier votre quotidien.', 'Des fenêtres à double vitrage pour un meilleur confort acoustique et thermique.', 'Des caméras de vidéosurveillance et des dispositifs de sécurité.', 'Des ascenseurs pour faciliter vos déplacements.', 'Un groupe électrogène pour assurer la continuité de l’alimentation électrique.', 'Un système autonome d’approvisionnement en eau grâce au forage.']
+  : ['Quality materials and premium finishes.', 'Optimised spaces and functional layouts.', 'Smart home installations to make everyday life easier.', 'Double-glazed windows for improved acoustic and thermal comfort.', 'Surveillance cameras and security systems.', 'Lifts to make moving around easier.', 'A generator to ensure a continuous electricity supply.', 'An independent water supply system using a borehole.'];
+const leisure = lang === 'fr'
+  ? ['Une salle de sport pour prendre soin de votre forme et de votre bien-être.', 'Un espace de jeux pour enfants, pensé pour leur épanouissement et leurs moments de partage.', 'Un terrain de paddle pour les amateurs de sport et d’activités de plein air.', 'Un rooftop aménagé, idéal pour se détendre, se retrouver et profiter de moments privilégiés.']
+  : ['A gym to support your fitness and well-being.', 'A children’s play area, designed for their development and time together.', 'A padel court for sports and outdoor activity enthusiasts.', 'A furnished rooftop, ideal for relaxing, meeting and sharing special moments.'];
+---
+<Base lang={lang} route="monthly/" legacy page="monthly" title={tx('Longs séjours à Bonapriso · SCI Blue Ocean', 'Monthly living in Bonapriso · SCI Blue Ocean')} description={tx('Ebène et Amara : séjours au mois à Bonapriso, Douala. Réservez au mois quand la résidence est ouverte, ou laissez votre intérêt.', 'Ebène and Amara: monthly stays in Bonapriso, Douala. Book by the month when a residence is open, or register your interest.')}>
+  <PageHead eyebrow={tx('LES LONGS SÉJOURS', 'LONG STAYS')} h1={tx('Un lieu pour vivre, une histoire à construire.', 'A place to live, a story to build.')} lead={tx('Parce que certains projets nécessitent du temps et que chaque nouvelle étape de la vie mérite un cadre à sa hauteur, nous imaginons des espaces où il fait bon vivre, s’épanouir et construire son quotidien.', 'Because some plans take time and every new chapter of life deserves a setting to match, we imagine spaces where you can feel at home, thrive and build your everyday life.')} />
+  <div class="wrap-narrow pg-body">
+    <p>{tx('Nous mettons à votre disposition des appartements de une, deux et trois chambres, pensés aussi bien pour les personnes seules que pour les couples et les familles.', 'We offer one-, two- and three-bedroom apartments designed for individuals, couples and families alike.')}</p>
+    <h2>{tx('Des résidences pensées pour votre confort', 'Residences designed for your comfort')}</h2>
+    <p>{tx('Nos résidences associent architecture contemporaine, élégance, modernité et technologies de dernière génération. Les prestations et dates d’ouverture de chaque résidence sont à confirmer avec l’équipe.', 'Our residences combine contemporary architecture, elegance, modern design and the latest technologies. Amenities and opening dates of each residence are to be confirmed with the team.')}</p>
+    <ul class="tick">{comfort.map((c) => <li><svg class="icon" viewBox="0 0 24 24"><path d="m5 12.500 4.200 4.200L19 7" /></svg>{c}</li>)}</ul>
+    <h2>{tx('Bien plus qu’une résidence, un véritable art de vivre', 'More than a residence, a true art of living')}</h2>
+    <ul class="tick">{leisure.map((c) => <li><svg class="icon" viewBox="0 0 24 24"><path d="m5 12.500 4.200 4.200L19 7" /></svg>{c}</li>)}</ul>
+  </div>
+
+  <section class="wrap section" style="padding-top:0">
+    <h2>{tx('Nos résidences mensuelles', 'Our monthly residences')}</h2>
+    <div class="grid-cards">{monthly.map((l) => <ListingCard listing={l} lang={lang} />)}</div>
+    <p style="margin-top:18px"><a class="btn btn-primary" href={base + 'booking/monthly/'}>{tx('Réserver au mois', 'Book by the month')}</a></p>
+  </section>
+
+  <div class="wrap-narrow pg-body" id="interest" style="scroll-margin-top:120px">
+    <div class="steps" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+      <div class="step"><b>1</b><h3>{tx('Choisir la résidence', 'Choose a residence')}</h3></div>
+      <div class="step"><b>2</b><h3>{tx('Partager votre projet', 'Share your plans')}</h3></div>
+      <div class="step"><b>3</b><h3>{tx('Recevoir une réponse à l’ouverture', 'Hear from us when it opens')}</h3></div>
+    </div>
+    <form class="panel" data-interest-form>
+      <h2>{tx('Être informé de l’ouverture', 'Get opening updates')}</h2>
+      <p>{tx('Ebène et Amara sont des résidences de séjours mensuels. Laissez vos coordonnées pour être informé de leur ouverture.', 'Ebène and Amara are monthly-stay residences. Leave your details to receive opening updates.')}</p>
+      <div class="form-grid two">
+        <label class="field full"><span>{tx('Résidence', 'Residence')}</span><select name="property"><option value="ebene">Résidence Ebène</option><option value="amara">Résidence Amara</option></select></label>
+        <label class="field"><span>{tx('Nom complet', 'Full name')}</span><input required name="guest" minlength="2" autocomplete="name" /></label>
+        <label class="field"><span>{tx('Adresse e-mail', 'Email address')}</span><input required type="email" name="email" autocomplete="email" /></label>
+        <label class="field full"><span>{tx('Date d’installation souhaitée (facultative)', 'Preferred move-in date (optional)')}</span><input type="date" name="movein" /></label>
+        <label class="field full"><span>{tx('Votre projet / message', 'Tell us about your plans')}</span><textarea name="message" rows="4"></textarea></label>
+      </div>
+      <button class="btn btn-primary" type="submit">{tx('Envoyer mon intérêt', 'Register my interest')}</button>
+      <p style="font-size:14px">{tx('Il ne s’agit pas d’une réservation ferme et aucun acompte ne sera demandé ici.', 'This is not a confirmed reservation, and no deposit is collected.')}</p>
+      <div class="result" data-form-result role="status" aria-live="polite"></div>
+    </form>
+  </div>
+  <script>
+    import '../scripts/entry-cards.ts';
+  </script>
+</Base>

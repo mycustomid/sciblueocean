@@ -1,0 +1,61 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { L, makeT } from '../i18n/strings';
+import { small } from '../data/photo';
+import { RESIDENCES, type Lang } from '../data/listings';
+const { lang } = Astro.props as { lang: Lang };
+const t = makeT(lang);
+const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
+const base = L(lang);
+const monthly = RESIDENCES.filter((r) => r.billing === 'monthly');
+const photo = monthly[0].photos[0];
+---
+<Base lang={lang} route="booking/monthly/" legacy noindex page="booking-monthly" title={tx('Demande de séjour mensuel · Ebène & Amara · SCI Blue Ocean', 'Monthly stay request · Ebène & Amara · SCI Blue Ocean')} description={tx('Réservez au mois à Ebène ou Amara et payez par Mobile Money après confirmation par notre équipe.', 'Book by the month at Ebène or Amara and pay by Mobile Money once our team confirms.')}>
+  <div class="wrap-narrow">
+    <div class="rq">
+      <div>
+        <h1><a class="rq-back" href={base + 'monthly/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.monthly.title')}</h1>
+        <p>{tx('Choisissez la résidence, la date d’arrivée et la durée. Après confirmation par notre équipe, vous réglez par MTN MoMo ou Orange Money.', 'Choose the residence, your arrival date and the length of stay. Once our team confirms, you pay with MTN MoMo or Orange Money.')}</p>
+        <form data-monthly-booking>
+          <section class="rq-step">
+            <h2><b>1</b>{t('r.step1')}</h2>
+            <div class="form-grid two">
+              <label class="field full"><span>{t('r.property')}</span><select name="property"><option value="ebene">Résidence Ebène</option><option value="amara">Résidence Amara</option></select></label>
+              <label class="field"><span>{tx('Arrivée', 'Check-in')}</span><input type="date" name="checkin" required /></label>
+              <label class="field"><span>{tx('Durée', 'Length of stay')}</span>
+                <select name="months">{Array.from({ length: 12 }, (_, i) => i + 1).map((n) => <option value={n}>{n === 1 ? t('b.months1') : t('b.monthsN', { n })}</option>)}</select>
+              </label>
+              <label class="field full"><span>{t('r.guests')}</span><select name="guests"><option value="1">{t('b.guests1')}</option><option value="2">{t('b.guestsN', { n: 2 })}</option></select></label>
+            </div>
+          </section>
+          <section class="rq-step">
+            <h2><b>2</b>{t('r.step2')}</h2>
+            <div class="form-grid two">
+              <label class="field"><span>{t('r.fullName')}</span><input name="guest" minlength="2" maxlength="100" required autocomplete="name" /></label>
+              <label class="field"><span>{t('r.email')}</span><input type="email" name="email" required autocomplete="email" /></label>
+              <label class="field full"><span>{t('r.phone')}</span><input type="tel" name="phone" required autocomplete="tel" aria-describedby="phone-help" /><small id="phone-help">{t('r.phoneHint')}</small></label>
+            </div>
+          </section>
+          <section class="rq-step">
+            <h2><b>3</b>{t('r.step4')}</h2>
+            <label class="check"><input type="checkbox" name="ack" required /> {t('r.ack')}</label>
+            <button type="submit" class="btn btn-primary">{t('r.submit')}</button>
+            <p style="font-size:14px">{t('r.noChargeNow')}</p>
+            <div class="result" data-form-result role="status" aria-live="polite"></div>
+          </section>
+        </form>
+      </div>
+      <aside class="rq-sum" aria-label={t('r.summary')}>
+        <div class="rq-sum-top">
+          <img src={small(photo.src)} width="110" height="100" alt={photo.alt[lang]} loading="eager" decoding="async" />
+          <div><strong>{tx('Séjour mensuel à Bonapriso', 'Monthly stay in Bonapriso')}</strong><small>{tx('Résidence Ebène ou Amara · rendus architecturaux', 'Résidence Ebène or Amara · architectural renders')}</small></div>
+        </div>
+        <hr />
+        <h3>{t('r.priceDetails')}</h3>
+        <div data-monthly-quote aria-live="polite">{tx('Choisissez vos dates pour voir le montant et la disponibilité.', 'Choose your dates to see the amount and availability.')}</div>
+        <p style="font-size:14px">{tx('Vous recevrez une référence de demande. Conservez-la pour confirmer et régler votre séjour.', 'You will receive a request reference. Keep it to confirm and pay for your stay.')}</p>
+      </aside>
+    </div>
+  </div>
+</Base>

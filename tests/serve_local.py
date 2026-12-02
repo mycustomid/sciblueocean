@@ -29,7 +29,7 @@ db = work / 'local.sqlite3'
 app = ops.create_app(db, work / 'mfa.key')
 for code in args.enable:
     with sqlite3.connect(db) as cx:
-        cx.execute('UPDATE properties SET enabled=1 WHERE code=?', (code.upper(),))
+        cx.execute('UPDATE properties SET enabled=1, units=5 WHERE code=?', (code.upper(),))
 client = app.test_client()
 mimetypes.add_type('application/manifest+json', '.webmanifest')
 

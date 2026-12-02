@@ -1,0 +1,33 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import type { Lang } from '../data/listings';
+const { lang } = Astro.props as { lang: Lang };
+const fr = lang === 'fr';
+const tx = (a: string, b: string) => (fr ? a : b);
+---
+<Base lang={lang} route="contact/" legacy page="contact" title={tx('Contact · Bonapriso, Douala · SCI Blue Ocean', 'Contact · Bonapriso, Douala · SCI Blue Ocean')} description={tx('Une question sur un séjour, un projet mensuel ou une réservation ? Écrivez à l’équipe.', 'A question about a stay, a monthly project or a booking? Write to the team.')}>
+  <PageHead eyebrow="CONTACT · DOUALA" h1={tx('Une question ? Parlons-en.', 'Have a question? Let us talk.')} lead={tx('Dites-nous comment nous pouvons vous aider pour un séjour, un projet mensuel ou une réservation.', 'Tell us what you need for a short stay, a monthly enquiry or an existing booking.')} />
+  <div class="wrap-narrow pg-body">
+    <form class="panel" data-contact>
+      <h2>{tx('Nous contacter', 'Get in touch')}</h2>
+      <div class="form-grid two">
+        <label class="field"><span>{tx('Nom complet', 'Full name')}</span><input name="guest" minlength="2" maxlength="100" required autocomplete="name" /></label>
+        <label class="field"><span>{tx('Adresse e-mail', 'Email address')}</span><input type="email" name="email" required autocomplete="email" /></label>
+        <label class="field full"><span>{tx('Objet', 'Subject')}</span>
+          <select name="reason">
+            <option>{tx('Question sur une réservation', 'Booking enquiry')}</option>
+            <option>{tx('Séjour mensuel', 'Monthly accommodation')}</option>
+            <option>{tx('Demande générale', 'General question')}</option>
+          </select>
+        </label>
+        <label class="field full"><span>{tx('Votre message', 'Your message')}</span><textarea name="message" required minlength="5" maxlength="1500"></textarea></label>
+        <label class="hp" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off" /></label>
+      </div>
+      <button class="btn btn-primary" type="submit">{tx('Envoyer le message', 'Send message')}</button>
+      <div class="result" data-form-result role="status" aria-live="polite"></div>
+      <p style="font-size:14px">{tx('Votre message est enregistré pour l’équipe. Aucune confirmation automatique par e-mail n’est envoyée.', 'Your message is recorded for the team. No automatic email confirmation is sent.')}</p>
+    </form>
+    <p><strong>Bonapriso · Douala</strong><br />Cameroon</p>
+  </div>
+</Base>

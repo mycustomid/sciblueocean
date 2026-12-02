@@ -1,0 +1,77 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import { L, makeT } from '../i18n/strings';
+import { small } from '../data/photo';
+import { residenceBySlug, type Lang } from '../data/listings';
+const { lang } = Astro.props as { lang: Lang };
+const t = makeT(lang);
+const base = L(lang);
+const r = residenceBySlug('miague')!;
+const type = r.roomTypes[0];
+const photo = r.photos[0];
+---
+<Base lang={lang} route="booking/" noindex page="booking" title={lang === 'fr' ? 'Demande de réservation · Résidence Miague · SCI Blue Ocean' : 'Request to book · Résidence Miague · SCI Blue Ocean'} description={lang === 'fr' ? 'Envoyez votre demande de séjour à la Résidence Miague. Aucun paiement à cette étape.' : 'Send your stay request for Résidence Miague. No payment at this step.'}>
+  <div class="wrap-narrow">
+    <div class="rq" data-rq data-slug="miague" data-max={type.maxGuests}>
+      <div>
+        <h1><a class="rq-back" data-rq-back href={base + 'stays/miague/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.title')}</h1>
+        <p>{t('b.requestNote')} {t('r.noChargeNow')}</p>
+
+        <section class="rq-step" aria-labelledby="rq-h1">
+          <h2 id="rq-h1"><b>1</b>{t('r.step1')}</h2>
+          <div class="rq-trip">
+            <div><div><strong>{t('r.dates')}</strong><span data-rq-dates>{t('b.addDates')}</span></div><button type="button" data-rq-edit>{t('r.edit')}</button></div>
+            <div><div><strong>{t('r.guests')}</strong><span>{t('r.guestsMax', { n: type.maxGuests })}</span></div>
+              <select data-rq-guests aria-label={t('r.guests')}>{Array.from({ length: type.maxGuests }, (_, i) => i + 1).map((n) => <option value={n}>{n === 1 ? t('b.guests1') : t('b.guestsN', { n })}</option>)}</select>
+            </div>
+          </div>
+        </section>
+
+        <form data-rq-form novalidate>
+          <section class="rq-step" aria-labelledby="rq-h2">
+            <h2 id="rq-h2"><b>2</b>{t('r.step2')}</h2>
+            <div class="form-grid">
+              <label class="field"><span>{t('r.fullName')}</span><input name="guest" minlength="2" maxlength="100" required autocomplete="name" /></label>
+              <label class="field"><span>{t('r.email')}</span><input type="email" name="email" required autocomplete="email" /></label>
+              <label class="field"><span>{t('r.phone')}</span><input type="tel" name="phone" required autocomplete="tel" aria-describedby="rq-phone-help" /><small id="rq-phone-help">{t('r.phoneHint')}</small></label>
+            </div>
+          </section>
+          <section class="rq-step" aria-labelledby="rq-h3">
+            <h2 id="rq-h3"><b>3</b>{t('r.step3')}</h2>
+            <p>{t('r.rulesIntro')}</p>
+            <ul class="rq-rules">
+              <li><Icon name="clock" />{t('r.rule1')}</li>
+              <li><Icon name="users" />{t('r.rule2', { n: type.maxGuests })}</li>
+              <li><Icon name="info" />{t('r.rule3')}</li>
+              <li><Icon name="wallet" />{t('r.rule4')}</li>
+            </ul>
+            <p><a class="link" href={base + 'policies/'}>{t('l.policiesLink')}</a></p>
+          </section>
+          <section class="rq-step" aria-labelledby="rq-h4">
+            <h2 id="rq-h4"><b>4</b>{t('r.step4')}</h2>
+            <label class="check"><input type="checkbox" name="ack" required /> {t('r.ack')}</label>
+            <button type="submit" class="btn btn-primary" data-rq-submit disabled>{t('r.submit')}</button>
+            <p style="font-size:14px">{t('r.noChargeNow')}</p>
+            <div class="result" data-rq-result role="status" aria-live="polite"></div>
+          </section>
+        </form>
+        <div class="rq-done" data-rq-done hidden></div>
+      </div>
+
+      <aside class="rq-sum" aria-label={t('r.summary')}>
+        <div class="rq-sum-top">
+          <img src={small(photo.src)} width="110" height="100" alt={photo.alt[lang]} loading="eager" decoding="async" />
+          <div><strong>{type.title[lang]}</strong><small>{r.name} · {r.district[lang]}</small><small style="display:block" data-rq-sumdates></small></div>
+        </div>
+        <hr />
+        <h3>{t('r.priceDetails')}</h3>
+        <div class="quote-lines" data-rq-lines aria-live="polite"><p class="quote-msg">{t('r.pickDates')}</p></div>
+        <button type="button" class="btn btn-line btn-block" data-rq-edit>{t('r.changeDates')}</button>
+      </aside>
+    </div>
+  </div>
+  <script>
+    import '../scripts/entry-request.ts';
+  </script>
+</Base>

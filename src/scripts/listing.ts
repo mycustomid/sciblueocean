@@ -166,7 +166,7 @@ export function initListing() {
   const go = (e: Event, a: HTMLAnchorElement) => {
     if (state() !== 'open') return; // plain link to the interest form
     if (!hasDates(getStay())) { e.preventDefault(); pickStayDates(maxNights); return; }
-    track('begin_checkout', { item_id: id, currency: 'XAF' });
+    track('select_item', { item_id: id, item_list_name: 'listing_cta' });
     a.href = target();
   };
   cta.addEventListener('click', (e) => go(e, cta));

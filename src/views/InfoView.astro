@@ -1,0 +1,30 @@
+---
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import { INFO } from '../data/pages';
+import type { Lang } from '../data/listings';
+import { L } from '../i18n/strings';
+
+interface Props { lang: Lang; route: string }
+const { lang, route } = Astro.props;
+const page = INFO[route];
+const base = L(lang);
+const href = (h: string) => (h.startsWith('http') ? h : base + h);
+const faq = page.blocks.find((b) => b.t === 'faq');
+const ld = faq && faq.t === 'faq' ? [{ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.items.map((i) => ({ '@type': 'Question', name: i.q[lang], acceptedAnswer: { '@type': 'Answer', text: i.a[lang] } })) }] : [];
+---
+<Base lang={lang} route={route} title={page.title[lang]} description={page.description[lang]} page={'info:' + route} jsonld={ld} noindex={page.noindex}>
+  <PageHead eyebrow={page.eyebrow[lang]} h1={page.h1[lang]} lead={page.lead?.[lang]} />
+  <div class="wrap-narrow pg-body">
+    {page.blocks.map((b) => {
+      if (b.t === 'p') return <p>{b.v[lang]}</p>;
+      if (b.t === 'h2') return <h2>{b.v[lang]}</h2>;
+      if (b.t === 'faq') return <div class="faq">{b.items.map((i) => <details><summary>{i.q[lang]} <Icon name="down" /></summary><p>{i.a[lang]}</p></details>)}</div>;
+      if (b.t === 'num') return <div>{b.items.map((i, n) => <div class="sect-num"><b>{String(n + 1).padStart(2, '0')}</b><div><h2 style="font-size:20px">{i.h[lang]}</h2><p>{i.p[lang]}</p></div></div>)}</div>;
+      if (b.t === 'cards') return <div class="steps">{b.items.map((i) => <a class="step" href={href(i.href)}><b>{i.n}</b><h3>{i.h[lang]}</h3><p>{i.p[lang]}</p></a>)}</div>;
+      if (b.t === 'links') return <div style="display:flex;gap:12px;flex-wrap:wrap">{b.items.map((i) => <a class:list={['btn', i.primary ? 'btn-primary' : 'btn-line']} href={href(i.href)} target={i.external ? '_blank' : undefined} rel={i.external ? 'noopener noreferrer' : undefined}>{i.label[lang]}</a>)}</div>;
+      return null;
+    })}
+  </div>
+</Base>
