@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Reservation concept · SCI Blue Ocean</title>
+<style>
+:root{--ink:#173d3f;--dark:#12373a;--muted:#657b79;--gold:#b19065;--light:#fbfaf8;--line:#e5e7e2;--soft:#f5f4f0;--green:#e8eee8;--ok:#1f7a4d;--warn:#a5521b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--light);color:var(--ink);font:16px/1.5 'Manrope',system-ui,-apple-system,'Segoe UI',sans-serif}
+h1,h2,h3{font-family:'Playfair Display',Georgia,serif;font-weight:500;margin:0}
+a{color:inherit}
+.concept{background:var(--dark);color:#f4eee4;text-align:center;font-size:13px;padding:7px 12px;letter-spacing:.02em}
+.concept b{color:#e8c98f}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:#fff}
+.brand{font:600 15px/1.1 'Manrope',system-ui,sans-serif;letter-spacing:.08em;text-decoration:none}
+.brand small{display:block;font-weight:500;letter-spacing:.14em;color:var(--muted);font-size:10px;margin-top:3px}
+nav{display:flex;gap:22px;font-size:14px}
+nav a{text-decoration:none;color:var(--muted)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(16px,4vw,32px)}
+.search{background:var(--dark);padding:26px 0 30px}
+.search h1{color:#fbfaf8;font-size:clamp(1.6rem,3.4vw,2.3rem);margin-bottom:16px}
+.search h1 em{color:#e8c98f}
+.bar{display:grid;grid-template-columns:1.2fr 1fr 1fr .9fr auto;gap:10px;background:#fff;border-radius:16px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.bar label{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:10px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.bar label:focus-within{background:var(--soft)}
+.bar input,.bar select{border:0;background:none;font:600 15px 'Manrope',system-ui,sans-serif;color:var(--ink);padding:2px 0;outline:none;text-transform:none;letter-spacing:0;min-width:0}
+.go{border:0;border-radius:12px;background:var(--gold);color:#fff;font:700 15px 'Manrope',system-ui,sans-serif;padding:0 28px;cursor:pointer}
+.go:hover{background:#9c7c54}
+.layout{display:grid;grid-template-columns:260px 1fr;gap:28px;padding:26px 0 120px;align-items:start}
+.filters{position:sticky;top:12px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px}
+.filters h2{font:700 13px 'Manrope',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:10px}
+.filters label{display:flex;gap:10px;align-items:center;padding:7px 0;font-size:14.5px;cursor:pointer}
+.filters input{accent-color:var(--dark);width:17px;height:17px}
+.filters hr{border:0;border-top:1px solid var(--line);margin:14px 0}
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.top h2{font-size:1.45rem}
+.top p{margin:0;color:var(--muted);font-size:14px}
+.card{display:grid;grid-template-columns:300px 1fr 230px;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px;transition:box-shadow .2s,border-color .2s}
+.card:hover{box-shadow:0 10px 28px rgba(18,55,58,.1)}
+.card.picked{border-color:var(--dark);box-shadow:0 0 0 2px var(--dark)}
+.photo{position:relative;min-height:230px;background:#dfe5e1}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo .count{position:absolute;right:10px;bottom:10px;background:rgba(18,55,58,.85);color:#fff;font-size:12px;padding:3px 9px;border-radius:999px}
+.body{padding:18px 20px}
+.body h3{font-size:1.35rem;margin-bottom:4px}
+.facts{display:flex;flex-wrap:wrap;gap:6px 16px;color:var(--muted);font-size:14px;margin:4px 0 12px}
+.facts span{display:inline-flex;align-items:center;gap:6px}
+.facts svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips li{list-style:none;background:var(--green);color:var(--dark);font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px}
+.chips{margin:0;padding:0}
+.more{margin-top:12px;font-size:13.5px;color:var(--muted)}
+.buy{border-left:1px solid var(--line);padding:18px 20px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;background:var(--light)}
+.left{font-size:12.5px;font-weight:700;color:var(--warn)}
+.left.ok{color:var(--ok)}
+.price small{display:block;color:var(--muted);font-size:12px}
+.price strong{display:block;font:600 1.45rem/1.15 'Playfair Display',Georgia,serif;white-space:nowrap}
+.price .night{font-size:13px;color:var(--muted)}
+.select{border:0;border-radius:12px;background:var(--dark);color:#fff;font:700 15px 'Manrope',system-ui,sans-serif;padding:13px 16px;cursor:pointer}
+.select:hover{background:#0c2a2c}
+.card.picked .select{background:var(--ok)}
+.pay{font-size:12px;color:var(--muted);line-height:1.4}
+.sum{position:fixed;left:0;right:0;bottom:0;z-index:20;background:#fff;border-top:1px solid var(--line);box-shadow:0 -10px 30px rgba(0,0,0,.08);transform:translateY(110%);transition:transform .25s}
+.sum.show{transform:none}
+.sum .wrap{display:flex;gap:18px;align-items:center;justify-content:space-between;padding-top:14px;padding-bottom:14px}
+.sum b{font:600 1.15rem 'Playfair Display',Georgia,serif}
+.sum small{display:block;color:var(--muted);font-size:13px}
+.sum .go{padding:13px 26px}
+.empty{background:#fff;border:1px dashed var(--line);border-radius:16px;padding:32px;text-align:center;color:var(--muted)}
+@media(max-width:980px){.layout{grid-template-columns:1fr}.filters{position:static}.filters .grid{display:grid;grid-template-columns:1fr 1fr;column-gap:16px}.card{grid-template-columns:1fr}.photo{min-height:210px}.buy{border-left:0;border-top:1px solid var(--line);flex-direction:row;align-items:flex-end;flex-wrap:wrap}.bar{grid-template-columns:1fr 1fr}.bar label:first-child{grid-column:1/-1}.go{padding:14px;grid-column:1/-1}nav{display:none}}
+@media(max-width:980px){.filters{padding:12px 14px}.filters .grid{display:flex;flex-wrap:wrap;gap:6px}.filters .grid label{border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13.5px;gap:7px}.filters .grid label:has(input:checked){background:var(--dark);color:#fff;border-color:var(--dark)}.filters .grid input{display:none}.filters hr,.filters>h2:nth-of-type(2),.filters>label{display:none}.filters>h2:first-child{margin-bottom:8px}.layout{padding-top:16px}}
+@media(max-width:520px){.filters .grid{grid-template-columns:1fr}.buy .select{width:100%}.sum .wrap{flex-wrap:wrap}.sum .go{width:100%}}
+</style>
+</head>
+<body>
+<div class="concept"><b>Concept preview</b> · sample room types, sizes and rates for design discussion only</div>
+<header>
+  <a class="brand" href="#">BLUE OCEAN<small>COLLECTION · DOUALA</small></a>
+  <nav><a href="#">Residences</a><a href="#">Monthly living</a><a href="#">Our story</a><a href="#">My bookings</a></nav>
+</header>
+
+<section class="search">
+  <div class="wrap">
+    <h1>Find your room, <em>see the live rate.</em></h1>
+    <form class="bar" id="search" novalidate>
+      <label>Residence
+        <select id="residence"><option>Résidence Miague · Bonapriso</option></select>
+      </label>
+      <label>Check-in<input type="date" id="checkin" required></label>
+      <label>Check-out<input type="date" id="checkout" required></label>
+      <label>Guests
+        <select id="guests"><option value="1">1 guest</option><option value="2" selected>2 guests</option><option value="3">3 guests</option></select>
+      </label>
+      <button class="go" type="submit">Search</button>
+    </form>
+  </div>
+</section>
+
+<main class="wrap layout">
+  <aside class="filters" aria-label="Filters">
+    <h2>Amenities</h2>
+    <div class="grid" id="amenity-filters"></div>
+    <hr>
+    <h2>Sort by</h2>
+    <label><input type="radio" name="sort" value="price" checked> Lowest price</label>
+    <label><input type="radio" name="sort" value="size"> Largest room</label>
+  </aside>
+
+  <section aria-live="polite">
+    <div class="top"><h2 id="count">Room types</h2><p id="meta"></p></div>
+    <div id="results"></div>
+  </section>
+</main>
+
+<div class="sum" id="sum" role="region" aria-label="Your selection">
+  <div class="wrap">
+    <div><b id="sum-name"></b><small id="sum-detail"></small></div>
+    <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><div><b id="sum-total"></b><small>Final amount confirmed by the property team</small></div><button class="go" type="button">Continue</button></div>
+  </div>
+</div>
+
+<script>
+const ROOMS=[
+ {id:'classic',name:'Studio Classic',size:22,bed:'1 double bed',guests:2,rate:40000,left:12,img:'/experience/assets/miague-hero.webp',photos:3,amenities:['Air conditioning','Wi-Fi','Hot water','TV'],note:'Private studio with a compact workspace.'},
+ {id:'comfort',name:'Studio Comfort',size:28,bed:'1 queen bed',guests:2,rate:55000,left:8,img:'/experience/assets/miague-detail.webp',photos:5,amenities:['Air conditioning','Wi-Fi','Hot water','TV','Kitchenette','Balcony'],note:'Extra space, a kitchenette and a balcony.'},
+ {id:'suite',name:'Suite Bonapriso',size:45,bed:'1 king bed + sofa bed',guests:3,rate:85000,left:3,img:'/experience/assets/miague-side.webp',photos:7,amenities:['Air conditioning','Wi-Fi','Hot water','TV','Kitchenette','Balcony','Living area','Parking'],note:'Separate living area, ideal for longer stays.'}
+];
+const AMENITIES=['Air conditioning','Wi-Fi','Hot water','TV','Kitchenette','Balcony','Living area','Parking'];
+const $=s=>document.querySelector(s), fmt=n=>n.toLocaleString('en-US').replace(/,/g,' ')+' FCFA';
+const icon={size:'<svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM4 9h5M9 4v5"/></svg>',bed:'<svg viewBox="0 0 24 24"><path d="M3 18v-7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v7M3 15h18M7 9V6h10v3"/></svg>',guest:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.2"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></svg>'};
+let picked=null;
+const today=new Date(); const iso=d=>d.toISOString().slice(0,10);
+const add=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+$('#checkin').value=iso(add(today,30)); $('#checkout').value=iso(add(today,33)); $('#checkin').min=iso(today);
+$('#amenity-filters').innerHTML=AMENITIES.map(a=>`<label><input type="checkbox" value="${a}"> ${a}</label>`).join('');
+const nights=()=>Math.round((new Date($('#checkout').value)-new Date($('#checkin').value))/864e5);
+function render(){
+  const n=nights(), g=+$('#guests').value;
+  const need=[...document.querySelectorAll('#amenity-filters input:checked')].map(i=>i.value);
+  const sort=document.querySelector('input[name=sort]:checked').value;
+  if(!(n>=1)){ $('#results').innerHTML='<div class="empty">Choose a check-out date after your check-in date.</div>'; $('#count').textContent='Room types'; $('#meta').textContent=''; return; }
+  let list=ROOMS.filter(r=>r.guests>=g&&need.every(a=>r.amenities.includes(a)));
+  list.sort((a,b)=>sort==='size'?b.size-a.size:a.rate-b.rate);
+  $('#count').textContent=list.length?`${list.length} room type${list.length>1?'s':''} available`:'No room type matches';
+  $('#meta').textContent=`${n} night${n>1?'s':''} · ${g} guest${g>1?'s':''}`;
+  $('#results').innerHTML=list.length?list.map(r=>`
+   <article class="card${picked===r.id?' picked':''}">
+     <div class="photo"><img src="${r.img}" alt="${r.name}" loading="lazy"><span class="count">1 / ${r.photos}</span></div>
+     <div class="body"><h3>${r.name}</h3>
+       <div class="facts"><span>${icon.size}${r.size} m²</span><span>${icon.bed}${r.bed}</span><span>${icon.guest}Up to ${r.guests} guests</span></div>
+       <ul class="chips">${r.amenities.map(a=>`<li>${a}</li>`).join('')}</ul>
+       <p class="more">${r.note}</p></div>
+     <div class="buy">
+       <div><span class="left${r.left>5?' ok':''}">${r.left>5?r.left+' rooms available':'Only '+r.left+' left'}</span></div>
+       <div class="price"><small>${n} night${n>1?'s':''}</small><strong>${fmt(r.rate*n)}</strong><span class="night">${fmt(r.rate)} per night</span></div>
+       <div><button class="select" type="button" data-pick="${r.id}">${picked===r.id?'Selected ✓':'Select this room'}</button>
+       <p class="pay">Pay by MTN MoMo or Orange Money once the team confirms.</p></div>
+     </div></article>`).join(''):'<div class="empty">Try removing a filter or changing your dates.</div>';
+  if(picked){const r=ROOMS.find(x=>x.id===picked); if(r&&list.includes(r)){summary(r,n)}else{picked=null;$('#sum').classList.remove('show')}}
+}
+function summary(r,n){ $('#sum-name').textContent=r.name; $('#sum-detail').textContent=`${n} night${n>1?'s':''} · ${$('#guests').value} guest(s) · ${$('#checkin').value} → ${$('#checkout').value}`; $('#sum-total').textContent=fmt(r.rate*n); $('#sum').classList.add('show'); }
+$('#results').addEventListener('click',e=>{const b=e.target.closest('[data-pick]'); if(!b)return; picked=b.dataset.pick; render();});
+['#checkin','#checkout','#guests'].forEach(s=>$(s).addEventListener('change',render));
+document.querySelectorAll('.filters').forEach(f=>f.addEventListener('change',render));
+$('#search').addEventListener('submit',e=>{e.preventDefault();render()});
+render();
+</script>
+</body>
+</html>
