@@ -1,0 +1,33 @@
+{
+ "name": "Blue Ocean Studio",
+ "short_name": "Studio",
+ "description": "Gestion des r\u00e9sidences, r\u00e9servations et paiements.",
+ "lang": "fr",
+ "start_url": "/studio/",
+ "scope": "/studio/",
+ "id": "/studio/",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#fbfaf8",
+ "theme_color": "#102f46",
+ "icons": [
+  {
+   "src": "/pwa/icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/pwa/icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/pwa/icon-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
