@@ -99,7 +99,8 @@ class DemoAPI(unittest.TestCase):
  def test_14_unconnected_engine_reported(self):
   self.login('manager');code,data=self.fetch('/api/demo/snapshot');self.assertEqual(data['upstream_pms'],'NOT_CONNECTED')
  def test_15_browser_assets_and_routes_exist(self):
-  for path in ['/experience/','/experience/stays/','/studio/','/studio/bookings/','/studio/people/','/experience/assets/site.css','/studio/assets/studio.js']:
+  # The guest pages are built by Astro into dist/ since the redesign, so this legacy server only serves the staff pages and the shared assets.
+  for path in ['/studio/','/studio/bookings/','/studio/people/','/experience/assets/site.css','/experience/assets/site-v3.js','/studio/assets/studio.js']:
    with urllib.request.urlopen(f'http://127.0.0.1:{self.port}'+path,timeout=5) as r:self.assertEqual(r.status,200,path)
 
 if __name__=='__main__':unittest.main(verbosity=2)

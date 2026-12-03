@@ -24,7 +24,7 @@ export interface InfoPage {
 export const INFO: Record<string, InfoPage> = {
   'faq/': {
     title: p('FAQ · Avant de réserver · SCI Blue Ocean', 'FAQ · Before you book · SCI Blue Ocean'),
-    description: p('Réponses aux questions fréquentes : demandes de réservation, séjours mensuels, horaires et paiement Mobile Money.', 'Answers to common questions: booking requests, monthly stays, check-in times and Mobile Money payment.'),
+    description: p('Réponses aux questions fréquentes : demandes de réservation, séjours mensuels, horaires et paiement en ligne.', 'Answers to common questions: booking requests, monthly stays, check-in times and online payment.'),
     eyebrow: p('GUIDE DU SÉJOUR · FAQ', 'STAY GUIDE · FAQ'),
     h1: p('Avant de réserver, tout savoir.', 'Before you book, know the details.'),
     blocks: [
@@ -36,7 +36,7 @@ export const INFO: Record<string, InfoPage> = {
           { q: p('Pourquoi ne vois-je pas de tarif ?', 'Why don’t I see a price?'), a: p('Les tarifs varient selon les dates. Ils s’affichent en direct dès que vous choisissez vos dates ; le montant final est confirmé par l’équipe.', 'Rates change with dates. They appear live as soon as you choose your dates; the final amount is confirmed by the team.') },
           { q: p('Comment fonctionne une demande ?', 'How does a request work?'), a: p('Choisissez vos dates, consultez le montant indicatif, puis envoyez la demande. L’équipe doit confirmer la disponibilité.', 'Choose your dates, review the indicative amount, then send the request. The team must confirm availability.') },
           { q: p('Quels sont les horaires d’arrivée et de départ ?', 'What are check-in and check-out times?'), a: p('L’arrivée commence à 14 h, le départ est prévu à 12 h, heure du Cameroun. Un départ tardif dépend des disponibilités et peut entraîner des frais.', 'Check-in starts at 2 PM and check-out is at noon, Cameroon local time. Late departure depends on availability and may incur a fee.') },
-          { q: p('Puis-je payer maintenant ?', 'Can I pay now?'), a: p('Une fois votre réservation confirmée par notre équipe, vous pouvez régler en ligne par Mobile Money (MTN MoMo ou Orange Money) via NOKASH depuis la page de suivi du paiement.', 'Once our team confirms your reservation, you can pay online by Mobile Money (MTN MoMo or Orange Money) through NOKASH from the payment tracking page.') },
+          { q: p('Puis-je payer maintenant ?', 'Can I pay now?'), a: p('Une fois votre réservation confirmée par notre équipe, vous pouvez régler en ligne via NOKASH depuis la page de suivi du paiement : Mobile Money (MTN MoMo ou Orange Money) ou carte bancaire.', 'Once our team confirms your reservation, you can pay online through NOKASH from the payment tracking page: Mobile Money (MTN MoMo or Orange Money) or bank card.') },
         ],
       },
       { t: 'links', items: [{ label: p('Nous contacter', 'Get in touch'), href: 'contact/', primary: true }] },

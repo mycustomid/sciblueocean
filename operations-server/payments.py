@@ -266,14 +266,14 @@ def _reconcile_payin_in_tx(
     if tx_status == "PENDING" and intent["state"] in ("unknown", "submitting"):
         if (not txid or actual_order != intent["external_reference"]
                 or actual_amount != int(intent["amount_xaf"])
-                or phone != intent["payer_phone"]
+                or (intent["payment_method"] != "I_CARD" and phone != intent["payer_phone"])
                 or (intent["provider_transaction_id"] and intent["provider_transaction_id"] != txid)):
             raise NokashGatewayError("Pending transaction verification mismatch", retry_action="check_status_before_retry")
         cx.execute("UPDATE payment_intents SET provider_transaction_id=?,state='pending',status_reason='',updated_at=? WHERE id=?", (txid,now_iso,intent["id"]))
 
     if tx_status == "SUCCESS":
         if (not txid or actual_order != intent["external_reference"] or actual_amount != int(intent["amount_xaf"])
-                or phone != intent["payer_phone"] or (intent["provider_transaction_id"] and intent["provider_transaction_id"] != txid)):
+                or (intent["payment_method"] != "I_CARD" and phone != intent["payer_phone"]) or (intent["provider_transaction_id"] and intent["provider_transaction_id"] != txid)):
             cx.execute(
                 "INSERT INTO audit(actor,action,entity,reference,created_at) VALUES(?,?,?,?,?)",
                 (actor, "payment:nokash_mismatch", "payment", intent["external_reference"], now_iso),
@@ -306,7 +306,7 @@ def _reconcile_payin_in_tx(
             )
     elif tx_status in nokash.FINAL_FAILURE_STATUSES:
         if (not txid or actual_order != intent["external_reference"] or actual_amount != int(intent["amount_xaf"])
-                or phone != intent["payer_phone"] or (intent["provider_transaction_id"] and intent["provider_transaction_id"] != txid)):
+                or (intent["payment_method"] != "I_CARD" and phone != intent["payer_phone"]) or (intent["provider_transaction_id"] and intent["provider_transaction_id"] != txid)):
             raise NokashGatewayError("Failed transaction verification mismatch", retry_action="check_status_before_retry")
         cx.execute(
             """INSERT OR IGNORE INTO payment_events

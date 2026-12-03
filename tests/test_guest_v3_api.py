@@ -36,6 +36,7 @@ class GuestV3API(unittest.TestCase):
  def test_provider_test_disabled_without_keys(self):
   self.assertEqual(self.post('/api/demo/flutterwave/webhook',{'data':{'id':123}})[0],503)
  def test_fr_en_live_static_http(self):
-  for uri in ('/experience/','/experience/en/','/experience/stays/','/experience/en/stays/','/experience/payment/','/experience/en/payment/','/experience/assets/site-v3.js'):
+  # Guest pages (FR and EN) are built by Astro into dist/ and covered by tests/redesign_v2_browser.py; here only the shared assets.
+  for uri in ('/experience/assets/site-v3.js','/experience/assets/site-v3.css','/experience/assets/site.js','/experience/assets/site.css'):
    with urllib.request.urlopen(f'http://127.0.0.1:{self.server.server_port}'+uri,timeout=3) as resp:self.assertEqual(resp.status,200)
 if __name__=='__main__':unittest.main()

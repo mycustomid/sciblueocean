@@ -8,7 +8,7 @@ const words=()=>I().locale==='en'?{
  roles:{owner:'Owner',manager:'Manager',reception:'Reception',finance:'Finance',housekeeping:'Housekeeping',maintenance:'Maintenance'},
  can:{owner:'Staff accounts, building switches and overview',manager:'Reservations, rates, rooms, folios, payments',reception:'Reservations, check-in and check-out',finance:'Folios, payments and reports',housekeeping:'Room preparation tasks',maintenance:'Maintenance tickets'},
  rolesTitle:'What each role can do',
- services:'Services',api:'Operations service',connected:'Connected',payment:'NOKASH Mobile Money',live:'Live payments',test:'Integration (test) mode: limited amounts',off:'Not connected',callback:'Payment notifications',set:'Configured',unset:'Not configured',
+ services:'Services',api:'Operations service',connected:'Connected',payment:'NOKASH (Mobile Money / carte)',live:'Live payments',test:'Integration (test) mode: limited amounts',off:'Not connected',callback:'Payment notifications',set:'Configured',unset:'Not configured',
  data:'Records',bookings:'Reservations',payments:'Payment attempts',accounts:'Active accounts',buildings:'Buildings',open:'Open to guests',closed:'Closed to guests',rooms:'rooms',manage:'Manage buildings',
  security:'Sign-in security',blocked:n=>`${n} blocked address(es) after repeated wrong passwords.`,unblock:'Clear all sign-in blocks',unblocked:'Sign-in blocks cleared.',account:'My account',myPassword:'Change my password',loading:'Loading…'}
 :{team:'Comptes du personnel',add:'+ Nouveau compte',user:'Identifiant',role:'Rôle',state:'État',actions:'Actions',active:'Actif',disabled:'Désactivé',you:'Vous',
@@ -17,7 +17,7 @@ const words=()=>I().locale==='en'?{
  roles:{owner:'Propriétaire',manager:'Direction',reception:'Réception',finance:'Finance',housekeeping:'Housekeeping',maintenance:'Maintenance'},
  can:{owner:'Comptes du personnel, ouverture des résidences et synthèse',manager:'Réservations, tarifs, chambres, folios, paiements',reception:'Réservations, check-in et check-out',finance:'Folios, paiements et rapports',housekeeping:'Tâches de préparation',maintenance:'Tickets d’intervention'},
  rolesTitle:'Droits par rôle',
- services:'Services',api:'Service d’exploitation',connected:'Connecté',payment:'NOKASH Mobile Money',live:'Paiements réels actifs',test:'Mode intégration (test) : montants limités',off:'Non connecté',callback:'Notifications de paiement',set:'Configurées',unset:'Non configurées',
+ services:'Services',api:'Service d’exploitation',connected:'Connecté',payment:'NOKASH (Mobile Money / carte)',live:'Paiements réels actifs',test:'Mode intégration (test) : montants limités',off:'Non connecté',callback:'Notifications de paiement',set:'Configurées',unset:'Non configurées',
  data:'Registre',bookings:'Réservations',payments:'Tentatives de paiement',accounts:'Comptes actifs',buildings:'Résidences',open:'Ouverte aux clients',closed:'Fermée aux clients',rooms:'chambres',manage:'Gérer les résidences',
  security:'Sécurité des connexions',blocked:n=>`${n} adresse(s) bloquée(s) après des mots de passe erronés répétés.`,unblock:'Lever tous les blocages',unblocked:'Blocages levés.',account:'Mon compte',myPassword:'Changer mon mot de passe',loading:'Chargement…'};
 

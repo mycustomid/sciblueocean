@@ -16,8 +16,8 @@ const title = home
   ? lang === 'fr' ? 'Blue Ocean Collection · Séjours à Bonapriso, Douala' : 'Blue Ocean Collection · Stays in Bonapriso, Douala'
   : lang === 'fr' ? 'Nos résidences à Bonapriso, Douala · SCI Blue Ocean' : 'Our residences in Bonapriso, Douala · SCI Blue Ocean';
 const description = lang === 'fr'
-  ? 'Studios à la nuit et séjours mensuels à Bonapriso, Douala. Choisissez vos dates, voyez le tarif en direct, envoyez une demande et réglez par Mobile Money après confirmation.'
-  : 'Studios by the night and monthly stays in Bonapriso, Douala. Choose your dates, see the live rate, send a request and pay by Mobile Money once confirmed.';
+  ? 'Studios à la nuit et séjours mensuels à Bonapriso, Douala. Choisissez vos dates, voyez le tarif en direct, envoyez une demande et réglez en ligne après confirmation.'
+  : 'Studios by the night and monthly stays in Bonapriso, Douala. Choose your dates, see the live rate, send a request and pay online once confirmed.';
 const org = {
   '@context': 'https://schema.org',
   '@type': 'LodgingBusiness',
@@ -27,7 +27,7 @@ const org = {
   image: 'https://sciblueocean.com/experience/assets/miague-hero.webp',
   address: { '@type': 'PostalAddress', addressLocality: 'Douala', addressRegion: 'Littoral', addressCountry: 'CM', areaServed: 'Bonapriso' },
   currenciesAccepted: 'XAF',
-  paymentAccepted: 'Mobile Money (MTN MoMo, Orange Money)',
+  paymentAccepted: 'Mobile Money (MTN MoMo, Orange Money), Credit card',
   knowsLanguage: ['fr', 'en'],
 };
 const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'SCI Blue Ocean', url: 'https://sciblueocean.com/', inLanguage: lang };

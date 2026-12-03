@@ -170,7 +170,7 @@ const manage=q('[data-booking-lookup]');manage?.addEventListener('submit',async 
 <p>${xss(b.checkin)} → ${xss(b.checkout)} · ${xss(b.guests??'—')} ${lang==='fr'?'voyageurs':'guests'}</p>
 <p>${L.status}: <strong>${xss(localizedStatus(b.status))}</strong></p>
 <p>${L.price}: ${cash(b.estimate_xaf)}</p>
-<p>${L.payment}: ${b.payment?.state?xss(localizedStatus(b.payment.state)):(lang==='fr'?'Non initié (Mobile Money)':'Not initiated (Mobile Money)')}</p>
+<p>${L.payment}: ${b.payment?.state?xss(localizedStatus(b.payment.state)):(lang==='fr'?'Non initié':'Not initiated')}</p>
 <div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;">
 <button type="button" class="button outline" data-action="print-customer-voucher" style="display:inline-flex;align-items:center;gap:6px;"><svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:15px;height:15px;"><use href="/experience/assets/icons.svg#printer"></use></svg>${lang==='fr'?'Imprimer le bon de séjour':'Print stay voucher'}</button>
 <a class="button primary" href="${url('payment/?reference='+encodeURIComponent(b.reference)+'&email='+encodeURIComponent(get(manage,'email')))}">${lang==='fr'?'Payer / suivre le paiement':'Pay / track payment'}</a>

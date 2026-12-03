@@ -97,7 +97,8 @@ function reconcile(string $kind, array $row, array $data, string $source, string
     $reason = trim(text($data['statusReason'] ?? null));
     $phone = text($data['phone'] ?? null);
     $amount = nk_parse_amount($data['amount'] ?? null) ?? -1;
-    $mismatch = $txid === '' || $order !== $row['external_reference'] || $amount !== (int)$row['amount_xaf'] || $phone !== $storedPhone
+    $card = $payin && ($row['payment_method'] ?? '') === 'I_CARD'; /* card payments carry no phone number */
+    $mismatch = $txid === '' || $order !== $row['external_reference'] || $amount !== (int)$row['amount_xaf'] || (!$card && $phone !== $storedPhone)
         || (($row['provider_transaction_id'] ?? '') !== '' && $row['provider_transaction_id'] !== $txid);
     run("UPDATE $table SET last_status_check_at=? WHERE id=?", [microtime(true), $row['id']]);
 

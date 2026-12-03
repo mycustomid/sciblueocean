@@ -5,7 +5,7 @@ import type { Lang } from '../data/listings';
 const { lang } = Astro.props as { lang: Lang };
 const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
 ---
-<Base lang={lang} route="payment/" legacy noindex page="payment" title={tx('Suivi du paiement · SCI Blue Ocean', 'Payment tracking · SCI Blue Ocean')} description={tx('Réglez votre séjour par Mobile Money après confirmation de la réservation.', 'Pay for your stay by Mobile Money once the reservation is confirmed.')}>
+<Base lang={lang} route="payment/" legacy noindex page="payment" title={tx('Suivi du paiement · SCI Blue Ocean', 'Payment tracking · SCI Blue Ocean')} description={tx('Réglez votre séjour en ligne après confirmation de la réservation.', 'Pay for your stay online once the reservation is confirmed.')}>
   <PageHead eyebrow="PAIEMENT · XAF" h1={tx('Un règlement en confiance.', 'Pay with confidence.')} lead={tx('Le paiement n’est proposé qu’après confirmation de la réservation et vérification du montant.', 'Payment opens only after staff confirm your reservation and verify the final amount.')} />
   <div class="wrap-narrow pg-body" style="max-width:1000px">
     <div class="two-col" style="align-items:start">

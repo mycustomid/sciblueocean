@@ -175,8 +175,8 @@ export const RESIDENCES: Residence[] = [
         en: 'A peaceful address for a few nights, supported by a local team. The larger apartments in this residence are currently occupied.',
       },
       {
-        fr: 'La Résidence Miague propose 25 chambres à Bonapriso. Une demande n’est pas une confirmation : l’équipe vérifie la disponibilité, puis vous réglez par Mobile Money.',
-        en: 'Résidence Miague offers 25 rooms in Bonapriso. A request is not a confirmation: the team checks availability, then you pay by Mobile Money.',
+        fr: 'La Résidence Miague propose 25 chambres à Bonapriso. Une demande n’est pas une confirmation : l’équipe vérifie la disponibilité, puis vous réglez en ligne.',
+        en: 'Résidence Miague offers 25 rooms in Bonapriso. A request is not a confirmation: the team checks availability, then you pay online.',
       },
     ],
     highlights: [
@@ -249,7 +249,7 @@ export const RESIDENCES: Residence[] = [
     highlights: [
       { icon: 'calendar', title: { fr: 'Séjours au mois', en: 'Monthly stays' }, text: { fr: 'Choisissez une date d’arrivée et une durée de 1 à 12 mois.', en: 'Choose an arrival date and a length of 1 to 12 months.' } },
       { icon: 'sun', title: { fr: 'Rooftop prévu', en: 'Planned rooftop' }, text: { fr: 'Un espace rooftop aménagé est prévu.', en: 'A furnished rooftop space is planned.' } },
-      { icon: 'wallet', title: { fr: 'Paiement Mobile Money', en: 'Mobile Money payment' }, text: { fr: 'Après confirmation par l’équipe, par MTN MoMo ou Orange Money.', en: 'After the team confirms, with MTN MoMo or Orange Money.' } },
+      { icon: 'wallet', title: { fr: 'Paiement en ligne', en: 'Online payment' }, text: { fr: 'Après confirmation par l’équipe : MTN MoMo, Orange Money ou carte bancaire.', en: 'After the team confirms: MTN MoMo, Orange Money or bank card.' } },
     ],
     roomTypes: [
       {
@@ -287,7 +287,7 @@ export const RESIDENCES: Residence[] = [
     highlights: [
       { icon: 'calendar', title: { fr: 'Séjours au mois', en: 'Monthly stays' }, text: { fr: 'Choisissez une date d’arrivée et une durée de 1 à 12 mois.', en: 'Choose an arrival date and a length of 1 to 12 months.' } },
       { icon: 'sun', title: { fr: 'Rooftop en rendu', en: 'Rooftop render' }, text: { fr: 'Les rendus montrent un rooftop aménagé.', en: 'The renders show a furnished rooftop.' } },
-      { icon: 'wallet', title: { fr: 'Paiement Mobile Money', en: 'Mobile Money payment' }, text: { fr: 'Après confirmation par l’équipe, par MTN MoMo ou Orange Money.', en: 'After the team confirms, with MTN MoMo or Orange Money.' } },
+      { icon: 'wallet', title: { fr: 'Paiement en ligne', en: 'Online payment' }, text: { fr: 'Après confirmation par l’équipe : MTN MoMo, Orange Money ou carte bancaire.', en: 'After the team confirms: MTN MoMo, Orange Money or bank card.' } },
     ],
     roomTypes: [
       {

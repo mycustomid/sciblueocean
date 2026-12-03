@@ -11,12 +11,12 @@ const base = L(lang);
 const monthly = RESIDENCES.filter((r) => r.billing === 'monthly');
 const photo = monthly[0].photos[0];
 ---
-<Base lang={lang} route="booking/monthly/" legacy noindex page="booking-monthly" title={tx('Demande de séjour mensuel · Ebène & Amara · SCI Blue Ocean', 'Monthly stay request · Ebène & Amara · SCI Blue Ocean')} description={tx('Réservez au mois à Ebène ou Amara et payez par Mobile Money après confirmation par notre équipe.', 'Book by the month at Ebène or Amara and pay by Mobile Money once our team confirms.')}>
+<Base lang={lang} route="booking/monthly/" legacy noindex page="booking-monthly" title={tx('Demande de séjour mensuel · Ebène & Amara · SCI Blue Ocean', 'Monthly stay request · Ebène & Amara · SCI Blue Ocean')} description={tx('Réservez au mois à Ebène ou Amara et payez en ligne après confirmation par notre équipe.', 'Book by the month at Ebène or Amara and pay online once our team confirms.')}>
   <div class="wrap-narrow">
     <div class="rq">
       <div>
         <h1><a class="rq-back" href={base + 'monthly/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.monthly.title')}</h1>
-        <p>{tx('Choisissez la résidence, la date d’arrivée et la durée. Après confirmation par notre équipe, vous réglez par MTN MoMo ou Orange Money.', 'Choose the residence, your arrival date and the length of stay. Once our team confirms, you pay with MTN MoMo or Orange Money.')}</p>
+        <p>{tx('Choisissez la résidence, la date d’arrivée et la durée. Après confirmation par notre équipe, vous réglez par MTN MoMo, Orange Money ou carte bancaire.', 'Choose the residence, your arrival date and the length of stay. Once our team confirms, you pay with MTN MoMo, Orange Money or bank card.')}</p>
         <form data-monthly-booking>
           <section class="rq-step">
             <h2><b>1</b>{t('r.step1')}</h2>

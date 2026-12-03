@@ -80,7 +80,9 @@ if fake:
     with ops.db(db) as cx:
         booking = ops.core.create_booking(cx, {'guest': 'Local Guest', 'email': 'guest@example.invalid', 'phone': '670000000', 'checkin': a.isoformat(), 'checkout': b.isoformat(), 'guests': 1})
         cx.execute("UPDATE bookings SET status='confirmed', room_number='MIAGUE-01' WHERE id=?", (booking['id'],))
-    seeded = {'reference': booking['reference'], 'email': 'guest@example.invalid'}
+    staff_pw = secrets.token_urlsafe(18)  # throw-away account of this local database only
+    ops.provision_user(db, 'qa_manager', staff_pw, 'manager')
+    seeded = {'reference': booking['reference'], 'email': 'guest@example.invalid', 'staff_user': 'qa_manager', 'staff_password': staff_pw}
 for code in args.enable:
     with sqlite3.connect(db) as cx:
         cx.execute('UPDATE properties SET enabled=1, units=5 WHERE code=?', (code.upper(),))
@@ -115,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
     def api(self):
         length = int(self.headers.get('Content-Length') or 0)
         body = self.rfile.read(length) if length else None
-        res = client.open(self.path, method=self.command, data=body, headers={'Content-Type': self.headers.get('Content-Type', 'application/json')})
+        res = client.open(self.path, method=self.command, data=body, headers={'Content-Type': self.headers.get('Content-Type', 'application/json'), **{h: self.headers[h] for h in ('X-CSRF-Token',) if self.headers.get(h)}})
         self.send_response(res.status_code)
         for k, v in res.headers:
             if k.lower() not in ('connection', 'transfer-encoding', 'content-length'):
