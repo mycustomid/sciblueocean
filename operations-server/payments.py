@@ -105,7 +105,7 @@ def gateway_config() -> dict[str, Any]:
     callback_url = os.getenv("NOKASH_CALLBACK_URL", "").strip()
     if callback_url and not callback_url.startswith("https://"):
         callback_url = ""
-    card_flag = os.getenv("NOKASH_CARD_ENABLED", "NO").strip().upper() in ("1", "YES", "TRUE", "ON")
+    card_flag = os.getenv("NOKASH_CARD_ENABLED", "YES").strip().upper() in ("1", "YES", "TRUE", "ON")
 
     enabled = bool(flag and i_key and app_key)
     integration_mode = bool(integration_header)

@@ -110,7 +110,10 @@ class NokashOperations(unittest.TestCase):
     def card(self):
         return self.client.post('/api/booking/public/nokash/payin', json={'reference': self.ref, 'email': 'pay@example.invalid', 'payment_method': 'I_CARD'}, headers=self.origin)
 
-    def test_card_is_off_unless_enabled(self):
+    def test_card_is_on_by_default_and_can_be_switched_off(self):
+        os.environ.pop('NOKASH_CARD_ENABLED', None)
+        self.assertIn('I_CARD', self.client.get('/api/booking/health').get_json()['payment_gateway']['methods'])
+        os.environ['NOKASH_CARD_ENABLED'] = 'NO'
         self.confirm()
         self.assertEqual(self.card().status_code, 409)
         self.assertEqual(self.fake.calls, [])

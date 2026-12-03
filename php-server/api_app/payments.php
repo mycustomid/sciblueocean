@@ -17,7 +17,7 @@ function gateway_config(): array
     $integrator = secret_setting('NOKASH_I_SPACE_KEY');
     $app = secret_setting('NOKASH_APP_SPACE_KEY');
     $header = secret_setting('NOKASH_INTEGRATION_HEADER');
-    $card = in_array(strtoupper(trim(config('NOKASH_CARD_ENABLED', 'NO'))), ['1', 'YES', 'TRUE', 'ON'], true);
+    $card = in_array(strtoupper(trim(config('NOKASH_CARD_ENABLED', 'YES'))), ['1', 'YES', 'TRUE', 'ON'], true);
     $callback = trim(config('NOKASH_CALLBACK_URL'));
     if (!str_starts_with($callback, 'https://')) { $callback = ''; }
     $enabled = $flag && $integrator !== '' && $app !== '';
