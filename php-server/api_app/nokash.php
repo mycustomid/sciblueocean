@@ -46,17 +46,23 @@ function nk_method(string $phone): string
     throw new Invalid('Unable to detect Cameroon Mobile Money operator; specify MTN_MOMO or ORANGE_MONEY');
 }
 
-/* Returns [normalized phone, payment method]. */
-function nk_validate(string $order, mixed $amount, string $phone, string $method, string $callback): array
+/* Checks shared by every payin: amount, order id and callback URL. */
+function nk_validate_order(string $order, mixed $amount, string $callback): void
 {
     if (!is_int($amount)) { throw new Invalid('amount_xaf must be a positive integer'); }
     if ($amount < 200 || $amount > 10000000) { throw new Invalid('amount_xaf must be between 200 and 10,000,000 XAF'); }
     if (!preg_match('/\A[A-Za-z0-9_.:-]{4,80}\z/', $order)) { throw new Invalid('order_id must be 4-80 URL-safe characters'); }
+    if ($callback !== '' && !str_starts_with($callback, 'https://')) { throw new Invalid('callback_url must use HTTPS'); }
+}
+
+/* Returns [normalized phone, payment method]. */
+function nk_validate(string $order, mixed $amount, string $phone, string $method, string $callback): array
+{
+    nk_validate_order($order, $amount, $callback);
     $normalized = nk_phone($phone);
     $method = strtoupper(trim($method));
     if ($method === '') { $method = nk_method($normalized); }
     elseif (!in_array($method, ['MTN_MOMO', 'ORANGE_MONEY'], true)) { throw new Invalid('Only MTN_MOMO and ORANGE_MONEY are supported for Cameroon'); }
-    if ($callback !== '' && !str_starts_with($callback, 'https://')) { throw new Invalid('callback_url must use HTTPS'); }
     return [$normalized, $method];
 }
 
@@ -69,17 +75,30 @@ function nk_signed_value(mixed $value): string
     return is_scalar($value) ? (string)$value : (string)json_encode($value);
 }
 
-function nk_verify_callback(array $body, string $header, string $key): bool
+/* The signature is either "t=<unix>,s=<hex>" (Mobile Money) or the bare hex digest. */
+function nk_header_signature(string $header): string
 {
-    if ($header === '' || $key === '') { return false; }
+    $header = trim($header);
+    if (preg_match('/\A[0-9a-fA-F]{64}\z/', $header)) { return strtolower($header); }
     $parts = [];
     foreach (explode(',', $header) as $item) {
         if (str_contains($item, '=')) { [$k, $v] = explode('=', $item, 2); $parts[trim($k)] = trim($v); }
     }
     $signature = strtolower($parts['s'] ?? '');
-    if (!preg_match('/\A[0-9a-f]{64}\z/', $signature)) { return false; }
-    $signed = implode(':', array_map(fn($field) => nk_signed_value($body[$field] ?? null), ['id', 'amount', 'orderId', 'status', 'phone']));
-    return hash_equals(hash_hmac('sha256', $signed, $key), $signature);
+    return preg_match('/\A[0-9a-f]{64}\z/', $signature) ? $signature : '';
+}
+
+/* Mobile Money signs id:amount:orderId:status:phone; card payments sign id:amount:orderId:status:user_name. */
+function nk_verify_callback(array $body, string $header, string $key): bool
+{
+    if ($header === '' || $key === '') { return false; }
+    $signature = nk_header_signature($header);
+    if ($signature === '') { return false; }
+    foreach (['phone', 'user_name'] as $last) {
+        $signed = implode(':', array_map(fn($field) => nk_signed_value($body[$field] ?? null), ['id', 'amount', 'orderId', 'status', $last]));
+        if (hash_equals(hash_hmac('sha256', $signed, $key), $signature)) { return true; }
+    }
+    return false;
 }
 
 /* [retry action, money may have moved] per NOKASH guide v6 section 10. */
@@ -176,6 +195,35 @@ function nk_payin(string $order, int $amount, string $phone, string $method, str
         ['hmac-signature' => 't=' . time() . ',s=' . $signature]);
     nk_expect($response, 'REQUEST_OK', 'Gateway rejected payin request');
     return nk_transfer_result($response, $order, $amount, $phone, 'Gateway response missing transaction id');
+}
+
+/* The payer name accepts letters, digits and spaces only. */
+function nk_card_name(string $name): string
+{
+    $clean = trim((string)preg_replace('/\s+/u', ' ', (string)preg_replace('/[^\p{L}\p{N} ]+/u', ' ', $name)));
+    return $clean === '' ? 'Guest' : mb_substr($clean, 0, 60);
+}
+
+/* Card payin (I_CARD, settled in XAF in Cameroon): the guest pays on the NOKASH page returned as payment_url. */
+function nk_card_payin(string $order, int $amount, string $name, string $email): array
+{
+    $gateway = gateway_config();
+    if (!is_email($email)) { throw new Invalid('A valid e-mail address is required for card payments'); }
+    $payload = ['i_space_key' => $gateway['i_space_key'], 'app_space_key' => $gateway['app_space_key'], 'country' => 'CM',
+        'payment_method' => 'I_CARD', 'payment_type' => 'CM_I_CARD', 'order_id' => $order, 'amount' => (string)$amount,
+        'user_data' => ['user_name' => nk_card_name($name), 'user_email' => $email]];
+    if ($gateway['callback_url'] !== '') { $payload['callback_url'] = $gateway['callback_url']; }
+    $response = nk_request('POST', NK_PAYIN, $payload);
+    nk_expect($response, 'REQUEST_OK', 'Gateway rejected card payment request');
+    $data = $response['data'] ?? null;
+    if (!is_array($data) || empty($data['id'])) { throw new GatewayError('Gateway response missing transaction id', 'check_status_before_retry', true); }
+    $url = trim(text($data['payment_url'] ?? null));
+    $parts = parse_url($url);
+    if (!is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || empty($parts['host']) || isset($parts['user']) || strlen($url) > 2000) {
+        throw new GatewayError('Gateway returned no secure payment page', 'check_status_before_retry', true);
+    }
+    return ['transaction_id' => (string)$data['id'], 'order_id' => text($data['order_id'] ?? $data['orderId'] ?? null) ?: $order,
+        'amount_xaf' => nk_parse_amount($data['amount'] ?? $amount), 'payment_url' => $url];
 }
 
 function nk_payout(string $order, int $amount, string $phone, string $method, bool $autoTransfer): array

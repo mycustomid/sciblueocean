@@ -44,6 +44,8 @@ AUTH_PATH = "/lapas-on-trans/trans/auth"
 BALANCE_PATH = "/lapas-on-trans/trans/301/get-balance"
 
 PAYMENT_TYPE_CM = "CM_MOBILEMONEY"
+PAYMENT_TYPE_CARD = "CM_I_CARD"
+METHOD_CARD = "I_CARD"
 COUNTRY_CM = "CM"
 METHODS_CM = frozenset({"MTN_MOMO", "ORANGE_MONEY"})
 SUCCESS_STATUSES = frozenset({"SUCCESS"})
@@ -184,17 +186,51 @@ def parse_hmac_header(header: str) -> dict[str, str]:
     return parts
 
 
+def header_signature(header: str) -> str:
+    """Return the hex digest of a `t=...,s=...` header or of a bare 64-character hex digest, else an empty string."""
+    text = str(header or "").strip()
+    if re.fullmatch(r"[0-9a-fA-F]{64}", text):
+        return text.lower()
+    sig = parse_hmac_header(text).get("s", "").strip().lower()
+    return sig if re.fullmatch(r"[0-9a-f]{64}", sig) else ""
+
+
 def verify_callback_signature(body: dict[str, Any], header: str, i_space_key: str) -> bool:
-    """Verify incoming Nokash v6 callback `hmac-signature` using constant-time HMAC-SHA256."""
+    """Verify an incoming callback `hmac-signature` using constant-time HMAC-SHA256.
+
+    Mobile Money signs `id:amount:orderId:status:phone`; card payments sign `id:amount:orderId:status:user_name`.
+    """
     if not header or not i_space_key or not isinstance(body, dict):
         return False
-    parts = parse_hmac_header(header)
-    sig = parts.get("s", "").strip().lower()
-    if not sig or not re.fullmatch(r"[0-9a-f]{64}", sig):
+    sig = header_signature(header)
+    if not sig:
         return False
-    signed = ":".join("null" if body.get(field) is None else str(body.get(field)) for field in ("id", "amount", "orderId", "status", "phone"))
-    expected = hmac.new(i_space_key.encode("utf-8"), signed.encode("utf-8"), hashlib.sha256).hexdigest()
-    return hmac.compare_digest(expected, sig)
+    for last in ("phone", "user_name"):
+        signed = ":".join("null" if body.get(field) is None else str(body.get(field)) for field in ("id", "amount", "orderId", "status", last))
+        expected = hmac.new(i_space_key.encode("utf-8"), signed.encode("utf-8"), hashlib.sha256).hexdigest()
+        if hmac.compare_digest(expected, sig):
+            return True
+    return False
+
+
+def card_payer_name(name: str) -> str:
+    """The card payer name accepts letters, digits and spaces only."""
+    cleaned = " ".join(re.sub(r"[^\w ]+|_", " ", str(name or ""), flags=re.UNICODE).split())
+    return cleaned[:60] or "Guest"
+
+
+def validate_card_charge(charge: "NokashCharge") -> None:
+    """Amount, order id and callback checks for a card payin (no phone number is involved)."""
+    if not isinstance(charge.amount_xaf, int) or isinstance(charge.amount_xaf, bool):
+        raise ValueError("amount_xaf must be a positive integer")
+    if not 200 <= charge.amount_xaf <= 10_000_000:
+        raise ValueError("amount_xaf must be between 200 and 10,000,000 XAF")
+    if not _ORDER_ID_RE.match(str(charge.order_id or "")):
+        raise ValueError("order_id must be 4-80 URL-safe characters")
+    if charge.callback_url and not charge.callback_url.startswith("https://"):
+        raise ValueError("callback_url must use HTTPS")
+    if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", str(charge.payer_email or "")):
+        raise ValueError("A valid e-mail address is required for card payments")
 
 
 def validate_charge(charge: NokashCharge) -> tuple[str, str]:
@@ -428,6 +464,44 @@ class NokashXAF:
             "phone": str(data.get("phone") or phone),
             "state": str(data.get("status") or "PENDING").upper(),
             "gateway_response": data,
+        }
+
+    def initiate_card_payin(self, charge: NokashCharge) -> dict[str, Any]:
+        """Initiate a card payin (I_CARD / CM_I_CARD); the payer completes it on the returned `payment_url`."""
+        validate_card_charge(charge)
+        payload: dict[str, Any] = {
+            "i_space_key": self.i_space_key,
+            "app_space_key": self.app_space_key,
+            "country": COUNTRY_CM,
+            "payment_method": METHOD_CARD,
+            "payment_type": PAYMENT_TYPE_CARD,
+            "order_id": charge.order_id,
+            "amount": str(charge.amount_xaf),
+            "user_data": {"user_name": card_payer_name(charge.payer_name), "user_email": charge.payer_email},
+        }
+        if charge.callback_url:
+            payload["callback_url"] = charge.callback_url
+        resp = self._transport("POST", PAYIN_PATH, payload=payload, headers=self._base_headers())
+        if not isinstance(resp, dict) or resp.get("status") != "REQUEST_OK":
+            self._raise_for_gateway_response(resp, "Gateway rejected card payment request")
+        data = resp.get("data") or {}
+        if not isinstance(data, dict) or not data.get("id"):
+            raise NokashGatewayError("Gateway response missing transaction id", retry_action="check_status_before_retry", money_may_have_moved=True)
+        url = str(data.get("payment_url") or "").strip()
+        parsed = urlparse(url)
+        if parsed.scheme != "https" or not parsed.hostname or parsed.username or len(url) > 2000:
+            raise NokashGatewayError("Gateway returned no secure payment page", retry_action="check_status_before_retry", money_may_have_moved=True)
+        return {
+            "provider": "nokash",
+            "direction": "payin",
+            "currency": "XAF",
+            "country": COUNTRY_CM,
+            "payment_method": METHOD_CARD,
+            "transaction_id": str(data["id"]),
+            "order_id": str(data.get("order_id") or data.get("orderId") or charge.order_id),
+            "amount_xaf": _parse_whole_xaf(data.get("amount") if data.get("amount") is not None else charge.amount_xaf),
+            "payment_url": url,
+            "state": str(data.get("status") or "PENDING").upper(),
         }
 
     def initiate_payout(self, charge: NokashCharge, auto_transfer_allow: bool = False) -> dict[str, Any]:

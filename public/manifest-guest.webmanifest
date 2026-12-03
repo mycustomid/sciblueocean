@@ -1,33 +1,33 @@
 {
- "name": "Blue Ocean Collection",
- "short_name": "Blue Ocean",
- "description": "R\u00e9servez votre s\u00e9jour \u00e0 Douala et suivez vos r\u00e9servations.",
- "lang": "fr",
- "start_url": "/experience/?source=app",
- "scope": "/experience/",
- "id": "/experience/",
- "display": "standalone",
- "orientation": "portrait",
- "background_color": "#fbfaf8",
- "theme_color": "#102f46",
- "icons": [
-  {
-   "src": "/pwa/icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "/pwa/icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any"
-  },
-  {
-   "src": "/pwa/icon-maskable-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "maskable"
-  }
- ]
+  "id": "/experience/",
+  "name": "Blue Ocean Collection",
+  "short_name": "Blue Ocean",
+  "description": "Réservez votre séjour à Douala, payez en ligne et suivez vos réservations.",
+  "lang": "fr",
+  "dir": "ltr",
+  "start_url": "/experience/?source=app",
+  "scope": "/experience/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["travel", "lifestyle"],
+  "prefer_related_applications": false,
+  "launch_handler": { "client_mode": "navigate-existing" },
+  "icons": [
+    { "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/pwa/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Rechercher un séjour", "short_name": "Rechercher", "url": "/experience/search/?source=shortcut", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Mes réservations", "short_name": "Réservations", "url": "/experience/manage/?source=shortcut", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Payer mon séjour", "short_name": "Payer", "url": "/experience/payment/?source=shortcut", "icons": [{ "src": "/pwa/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ],
+  "screenshots": [
+    { "src": "/pwa/shots/home-narrow.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Accueil" },
+    { "src": "/pwa/shots/search-narrow.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Résultats" },
+    { "src": "/pwa/shots/listing-narrow.png", "sizes": "390x844", "type": "image/png", "form_factor": "narrow", "label": "Résidence" },
+    { "src": "/pwa/shots/home-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Accueil" },
+    { "src": "/pwa/shots/listing-wide.png", "sizes": "1280x800", "type": "image/png", "form_factor": "wide", "label": "Résidence" }
+  ]
 }

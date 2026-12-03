@@ -36,8 +36,8 @@ p { color: var(--color-muted); }
 a { color: inherit; text-decoration: none; }
 :focus-visible { outline: 3px solid var(--color-gold); outline-offset: 2px; border-radius: 6px; }
 [hidden] { display: none !important; }
-.skip { position: absolute; left: 12px; top: -60px; z-index: 200; background: #fff; padding: 10px 14px; border-radius: 10px; box-shadow: var(--shadow-pop); }
-.skip:focus { top: 12px; }
+.skip { position: absolute; left: 12px; top: -120px; z-index: 200; background: #fff; padding: 10px 14px; border-radius: 10px; }
+.skip:focus { top: 12px; box-shadow: var(--shadow-pop); }
 .wrap { width: 100%; max-width: 1760px; margin-inline: auto; padding-inline: var(--gutter); }
 .wrap-narrow { width: 100%; max-width: 1120px; margin-inline: auto; padding-inline: var(--gutter); }
 .wrap-listing { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: var(--gutter); }
@@ -54,6 +54,14 @@ a { color: inherit; text-decoration: none; }
 .btn-line:hover { background: var(--color-soft); }
 .btn-gold { background: var(--color-gold); color: var(--color-teal); }
 .btn-gold:hover { background: #bd9d73; }
+/* the payment and booking scripts (public/operations/site.js) render .button.primary / .button.outline */
+.button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 24px; border-radius: 12px; border: 1px solid transparent; font-weight: 650; font-size: 16px; cursor: pointer; text-decoration: none; transition: background-color .15s, border-color .15s, transform .1s; }
+.button:active { transform: scale(.985); }
+.button.primary { background: var(--color-teal); color: #fff; }
+.button.primary:hover { background: var(--color-teal-2); }
+.button.outline { background: #fff; border-color: var(--color-ink); color: var(--color-ink); }
+.button.outline:hover { background: var(--color-soft); }
+.button:disabled { background: #8da09e; border-color: transparent; color: #fff; cursor: not-allowed; }
 .btn-block { display: flex; width: 100%; }
 .link { text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
 .pill-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--color-line); background: #fff; font-weight: 600; font-size: 14px; cursor: pointer; }
@@ -98,8 +106,9 @@ a { color: inherit; text-decoration: none; }
   .hdr .actions { justify-content: flex-end; }
   .brand img { width: 84px; height: 44px; }
   .brand b { display: block; }
-  .act-link { display: inline-block; }
 }
+/* the "my bookings" link is also in the menu; the bar only has room for it on wide screens */
+@media (min-width: 1440px) { .act-link { display: inline-block; } }
 @media (min-width: 768px) and (max-width: 1099px) { .brand b { display: none; } }
 
 /* home, >= 768px: the search pill hangs under the logo row and docks into it while the page scrolls.
@@ -651,3 +660,9 @@ dialog.sheet[open] { animation: sheet-in 260ms var(--ease-out); }
 body { animation: page-in 240ms ease-out both; }
 @keyframes page-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rv { opacity: 1; transform: none; } img.img-wait { opacity: 1; } }
+
+/* ------------------------------------------------------------ installed app
+   Notches and rounded corners (viewport-fit=cover): env() is 0 on screens without them, so nothing moves there. */
+.hdr { padding-top: env(safe-area-inset-top); }
+body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+a, button, summary, label, [role="button"] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }

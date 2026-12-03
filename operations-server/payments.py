@@ -105,6 +105,7 @@ def gateway_config() -> dict[str, Any]:
     callback_url = os.getenv("NOKASH_CALLBACK_URL", "").strip()
     if callback_url and not callback_url.startswith("https://"):
         callback_url = ""
+    card_flag = os.getenv("NOKASH_CARD_ENABLED", "NO").strip().upper() in ("1", "YES", "TRUE", "ON")
 
     enabled = bool(flag and i_key and app_key)
     integration_mode = bool(integration_header)
@@ -127,6 +128,7 @@ def gateway_config() -> dict[str, Any]:
         "app_space_key": app_key,
         "integration_header": integration_header,
         "callback_url": callback_url,
+        "card_enabled": bool(enabled and card_flag),
     }
 
 
@@ -140,7 +142,8 @@ def public_gateway_info() -> dict[str, Any]:
         "integration_mode": cfg["integration_mode"],
         "currency": "XAF",
         "country": "CM",
-        "methods": ["MTN_MOMO", "ORANGE_MONEY"],
+        "methods": ["MTN_MOMO", "ORANGE_MONEY", "I_CARD"] if cfg["card_enabled"] else ["MTN_MOMO", "ORANGE_MONEY"],
+        "card_enabled": cfg["card_enabled"],
         "min_amount_xaf": 200,
         "max_amount_xaf": nokash.INTEGRATION_MAX_AMOUNT_XAF if cfg["integration_mode"] else 10_000_000,
         "poll_min_interval_seconds": nokash.STATUS_POLL_MIN_INTERVAL_SECONDS,
@@ -182,7 +185,7 @@ def public_intent_view(cx, booking_id: int) -> dict[str, Any]:
     row = cx.execute(
         """SELECT provider, external_reference, amount_xaf, currency, state,
                   provider_transaction_id, payment_method, payer_phone, status_reason,
-                  updated_at, paid_at, attempt_count
+                  updated_at, paid_at, attempt_count, checkout_url
            FROM payment_intents WHERE booking_id=?""",
         (booking_id,),
     ).fetchone()
@@ -190,6 +193,9 @@ def public_intent_view(cx, booking_id: int) -> dict[str, Any]:
         return {"state": "not_initiated", "currency": "XAF"}
     item = dict(row)
     item["payer_phone_masked"] = mask_phone(item.pop("payer_phone", ""))
+    # Only a card payment that is still open exposes its dedicated NOKASH page.
+    if item.get("payment_method") != "I_CARD" or item.get("state") != "pending":
+        item.pop("checkout_url", None)
     return item
 
 
@@ -441,6 +447,9 @@ def initiate_booking_payin_flow(
 ) -> dict[str, Any]:
     """Reserve the unique order durably before contacting the gateway."""
     cfg = gateway_config()
+    card = str(payment_method or "").strip().upper() == nokash.METHOD_CARD
+    if card and not cfg["card_enabled"]:
+        raise RuntimeError("Card payment is not available")
     client = build_client(transport=transport)
     now_iso = _utcnow()
     with db_ctx(db_path) as cx:
@@ -468,10 +477,14 @@ def initiate_booking_payin_flow(
             if test_amount_xaf != amount_xaf:
                 raise ValueError("Test amount must equal the full booking balance; partial settlement is not supported")
         order_id = f"BO-NK-{booking['reference']}-{attempt}-{secrets.token_hex(3).upper()}"
-        charge = NokashCharge(order_id=order_id, amount_xaf=amount_xaf, phone=phone,
+        charge = NokashCharge(order_id=order_id, amount_xaf=amount_xaf, phone="" if card else phone,
             payment_method=payment_method, callback_url=cfg["callback_url"],
             payer_name=booking["guest"], payer_email=booking["email"])
-        normalized, method = nokash.validate_charge(charge)
+        if card:
+            nokash.validate_card_charge(charge)
+            normalized, method = "", nokash.METHOD_CARD
+        else:
+            normalized, method = nokash.validate_charge(charge)
         cx.execute("""INSERT INTO payment_intents
           (booking_id,provider,external_reference,amount_xaf,currency,state,provider_transaction_id,
            checkout_url,updated_at,payment_method,payer_phone,status_reason,last_status_check_at,paid_at,attempt_count)
@@ -485,8 +498,8 @@ def initiate_booking_payin_flow(
                    (actor,"payment:nokash_submitting","payment",order_id,now_iso))
 
     try:
-        res = client.initiate_payin(charge)
-        if res["order_id"] != order_id or res["amount_xaf"] != amount_xaf or res["phone"] != normalized:
+        res = client.initiate_card_payin(charge) if card else client.initiate_payin(charge)
+        if res["order_id"] != order_id or res["amount_xaf"] != amount_xaf or (not card and res["phone"] != normalized):
             raise NokashGatewayError("Gateway response does not match request", retry_action="check_status_before_retry", money_may_have_moved=True)
     except Exception as exc:
         state, reason = _after_failed_submit(exc)
@@ -497,8 +510,11 @@ def initiate_booking_payin_flow(
         cx.execute("BEGIN IMMEDIATE")
         cx.execute("""UPDATE payment_intents SET state=CASE WHEN state IN ('submitting','unknown') THEN 'pending' ELSE state END,
             provider_transaction_id=CASE WHEN provider_transaction_id='' THEN ? ELSE provider_transaction_id END,
-            updated_at=?,last_status_check_at=? WHERE external_reference=?""", (res["transaction_id"],_utcnow(),time.time(),order_id))
+            checkout_url=?,updated_at=?,last_status_check_at=? WHERE external_reference=?""", (res["transaction_id"],res.get("payment_url",""),_utcnow(),time.time(),order_id))
         intent_view = public_intent_view(cx, booking_id)
+    if card:
+        return {"provider":"nokash","booking_reference":booking["reference"],"intent":intent_view,
+            "payment_method":method,"payment_url":res["payment_url"]}
     return {"provider":"nokash","booking_reference":booking["reference"],"intent":intent_view,
         "payment_method":method,"phone_masked":mask_phone(normalized),"instructions":_ussd_instruction(method)}
 

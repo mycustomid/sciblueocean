@@ -17,6 +17,7 @@ function gateway_config(): array
     $integrator = secret_setting('NOKASH_I_SPACE_KEY');
     $app = secret_setting('NOKASH_APP_SPACE_KEY');
     $header = secret_setting('NOKASH_INTEGRATION_HEADER');
+    $card = in_array(strtoupper(trim(config('NOKASH_CARD_ENABLED', 'NO'))), ['1', 'YES', 'TRUE', 'ON'], true);
     $callback = trim(config('NOKASH_CALLBACK_URL'));
     if (!str_starts_with($callback, 'https://')) { $callback = ''; }
     $enabled = $flag && $integrator !== '' && $app !== '';
@@ -24,17 +25,19 @@ function gateway_config(): array
     return ['enabled' => $enabled, 'mode' => $mode,
         'payment_flag' => ['disabled' => 'DISABLED', 'integration' => 'NOKASH_INTEGRATION', 'production' => 'NOKASH_LIVE'][$mode],
         'integration_mode' => $header !== '', 'i_space_key' => $integrator, 'app_space_key' => $app,
-        'integration_header' => $header, 'callback_url' => $callback];
+        'integration_header' => $header, 'callback_url' => $callback, 'card_enabled' => $enabled && $card];
 }
 
 function public_gateway_info(): array
 {
     $c = gateway_config();
     return ['provider' => 'nokash', 'enabled' => $c['enabled'], 'mode' => $c['mode'], 'integration_mode' => $c['integration_mode'],
-        'currency' => 'XAF', 'country' => 'CM', 'methods' => ['MTN_MOMO', 'ORANGE_MONEY'], 'min_amount_xaf' => 200,
+        'currency' => 'XAF', 'country' => 'CM', 'methods' => $c['card_enabled'] ? ['MTN_MOMO', 'ORANGE_MONEY', 'I_CARD'] : ['MTN_MOMO', 'ORANGE_MONEY'],
+        'card_enabled' => $c['card_enabled'], 'min_amount_xaf' => 200,
         'max_amount_xaf' => $c['integration_mode'] ? NK_INTEGRATION_MAX : 10000000, 'poll_min_interval_seconds' => NK_POLL_SECONDS];
 }
 function require_gateway(): void { if (!gateway_config()['enabled']) { throw new Conflict('NOKASH payment gateway is not configured'); } }
+function require_card(): void { if (!gateway_config()['card_enabled']) { throw new Conflict('Card payment is not available'); } }
 
 function mask_phone(?string $phone): string
 {
@@ -49,10 +52,12 @@ function payable_amount(array $booking): int
 
 function intent_view(int $bookingId): array
 {
-    $row = one('SELECT provider,external_reference,amount_xaf,currency,state,provider_transaction_id,payment_method,payer_phone,status_reason,updated_at,paid_at,attempt_count FROM payment_intents WHERE booking_id=?', [$bookingId]);
+    $row = one('SELECT provider,external_reference,amount_xaf,currency,state,provider_transaction_id,payment_method,payer_phone,status_reason,updated_at,paid_at,attempt_count,checkout_url FROM payment_intents WHERE booking_id=?', [$bookingId]);
     if (!$row) { return ['state' => 'not_initiated', 'currency' => 'XAF']; }
     $row['payer_phone_masked'] = mask_phone($row['payer_phone']);
     unset($row['payer_phone']);
+    /* Only a card payment that is still open exposes its dedicated NOKASH page. */
+    if ($row['payment_method'] !== 'I_CARD' || $row['state'] !== 'pending') { unset($row['checkout_url']); }
     return $row;
 }
 
@@ -132,12 +137,12 @@ function after_failed_submit(Throwable $error): array
         ? ['failed', 'Rejected by NOKASH; no money moved'] : ['unknown', 'Reconcile with NOKASH before retry'];
 }
 
-function start_payin(int $bookingId, string $phone, string $method, string $actor = 'guest', ?int $testAmount = null): array
+/* Reserves the unique order durably before the gateway is contacted. $validate($order, $amount) returns [payer phone, payment method]. */
+function reserve_payin(int $bookingId, string $actor, ?int $testAmount, callable $validate): array
 {
     $gateway = gateway_config();
-    require_gateway();
     $now = utcnow();
-    [$booking, $order, $amount, $normalized, $method] = tx(function () use ($bookingId, $phone, $method, $actor, $testAmount, $gateway, $now) {
+    return tx(function () use ($bookingId, $actor, $testAmount, $validate, $gateway, $now) {
         $booking = one('SELECT * FROM bookings WHERE id=?', [$bookingId]);
         if (!$booking) { throw new NotFound('Reservation not found'); }
         if (!in_array($booking['status'], ['confirmed', 'checked_in'], true)) { throw new Conflict('Reservation must be confirmed before payment can start'); }
@@ -152,12 +157,20 @@ function start_payin(int $bookingId, string $phone, string $method, string $acto
             if ($testAmount !== $amount) { throw new Invalid('Test amount must equal the full booking balance; partial settlement is not supported'); }
         }
         $order = "BO-NK-{$booking['reference']}-$attempt-" . strtoupper(bin2hex(random_bytes(3)));
-        [$normalized, $resolved] = nk_validate($order, $amount, $phone, $method, $gateway['callback_url']);
+        [$normalized, $resolved] = $validate($order, $amount);
         run("INSERT INTO payment_intents(booking_id,provider,external_reference,amount_xaf,currency,state,provider_transaction_id,checkout_url,updated_at,payment_method,payer_phone,status_reason,last_status_check_at,paid_at,attempt_count) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(booking_id) DO UPDATE SET provider=excluded.provider,external_reference=excluded.external_reference,amount_xaf=excluded.amount_xaf,currency=excluded.currency,state=excluded.state,provider_transaction_id='',checkout_url='',updated_at=excluded.updated_at,payment_method=excluded.payment_method,payer_phone=excluded.payer_phone,status_reason='',last_status_check_at=0,paid_at='',attempt_count=excluded.attempt_count",
             [$bookingId, 'NOKASH', $order, $amount, 'XAF', 'submitting', '', '', $now, $resolved, $normalized, '', 0, '', $attempt]);
         audit($actor, 'payment:nokash_submitting', 'payment', $order, $now);
         return [$booking, $order, $amount, $normalized, $resolved];
     });
+}
+
+function start_payin(int $bookingId, string $phone, string $method, string $actor = 'guest', ?int $testAmount = null): array
+{
+    $gateway = gateway_config();
+    require_gateway();
+    [$booking, $order, $amount, $normalized, $method] = reserve_payin($bookingId, $actor, $testAmount,
+        fn(string $order, int $amount) => nk_validate($order, $amount, $phone, $method, $gateway['callback_url']));
     try {
         $result = nk_payin($order, $amount, $normalized, $method, $booking['guest'], $booking['email']);
         if ($result['order_id'] !== $order || $result['amount_xaf'] !== $amount || $result['phone'] !== $normalized) {
@@ -175,6 +188,35 @@ function start_payin(int $bookingId, string $phone, string $method, string $acto
     });
     return ['provider' => 'nokash', 'booking_reference' => $booking['reference'], 'intent' => $view, 'payment_method' => $method,
         'phone_masked' => mask_phone($normalized), 'instructions' => ussd($method)];
+}
+
+/* Card payment (I_CARD): same ledger and status flow, but the guest completes it on the NOKASH page (payment_url). */
+function start_card_payin(int $bookingId, string $actor = 'guest', ?int $testAmount = null): array
+{
+    $gateway = gateway_config();
+    require_gateway();
+    require_card();
+    [$booking, $order, $amount] = reserve_payin($bookingId, $actor, $testAmount, function (string $order, int $amount) use ($gateway) {
+        nk_validate_order($order, $amount, $gateway['callback_url']);
+        return ['', 'I_CARD'];
+    });
+    try {
+        $result = nk_card_payin($order, $amount, $booking['guest'], $booking['email']);
+        if ($result['order_id'] !== $order || $result['amount_xaf'] !== $amount) {
+            throw new GatewayError('Gateway response does not match request', 'check_status_before_retry', true);
+        }
+    } catch (Throwable $error) {
+        [$state, $reason] = after_failed_submit($error);
+        run("UPDATE payment_intents SET state=?,status_reason=?,updated_at=? WHERE external_reference=? AND state='submitting'", [$state, $reason, utcnow(), $order]);
+        throw $error;
+    }
+    $view = tx(function () use ($result, $order, $bookingId) {
+        run("UPDATE payment_intents SET state=CASE WHEN state IN ('submitting','unknown') THEN 'pending' ELSE state END,provider_transaction_id=CASE WHEN provider_transaction_id='' THEN ? ELSE provider_transaction_id END,checkout_url=?,updated_at=?,last_status_check_at=? WHERE external_reference=?",
+            [$result['transaction_id'], $result['payment_url'], utcnow(), microtime(true), $order]);
+        return intent_view($bookingId);
+    });
+    return ['provider' => 'nokash', 'booking_reference' => $booking['reference'], 'intent' => $view, 'payment_method' => 'I_CARD',
+        'payment_url' => $result['payment_url']];
 }
 
 function sync_intent(int $bookingId, string $actor, bool $force = false): array

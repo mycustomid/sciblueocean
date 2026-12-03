@@ -21,9 +21,9 @@ const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
       <aside class="panel">
         <h3>{tx('Comment ça marche', 'How it works')}</h3>
         <span class="pay-chip" data-gateway-status>…</span>
-        <p>{tx('Une fois votre réservation confirmée par notre équipe, réglez directement par MTN MoMo ou Orange Money : vous validez la demande sur votre téléphone.', 'Once our team confirms your reservation, pay directly with MTN MoMo or Orange Money: you approve the request on your phone.')}</p>
+        <p>{tx('Une fois votre réservation confirmée par notre équipe, réglez par MTN MoMo ou Orange Money (vous validez la demande sur votre téléphone) ou, lorsqu’elle est proposée, par carte bancaire sur la page sécurisée NOKASH.', 'Once our team confirms your reservation, pay with MTN MoMo or Orange Money (you approve the request on your phone) or, when offered, by bank card on the secure NOKASH page.')}</p>
         <p style="font-size:14px">{tx('Si un paiement est en attente, vérifiez son statut avant de réessayer. Le retour navigateur ne prouve pas le règlement.', 'For pending payments, check the status before trying again. A browser redirect does not prove that payment cleared.')}</p>
-        <small>{tx('Paiement Mobile Money opéré par NOKASH. Seul le serveur confirme le règlement.', 'Mobile Money payments are processed by NOKASH. Only our server confirms payment.')}</small>
+        <small>{tx('Paiements Mobile Money et carte opérés par NOKASH. Seul le serveur confirme le règlement.', 'Mobile Money and card payments are processed by NOKASH. Only our server confirms payment.')}</small>
       </aside>
     </div>
   </div>

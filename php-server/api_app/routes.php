@@ -166,6 +166,7 @@ function staff_payment_route(string $name): void
     $p = body();
     $optional = fn(string $key) => ($p[$key] ?? null) === null || $p[$key] === '' ? null : whole($p[$key]);
     if ($name === 'payin') {
+        if (strtoupper(text($p['payment_method'] ?? null)) === 'I_CARD') { reply(start_card_payin(whole($p['booking_id'] ?? null), $s['username'], $optional('test_amount_xaf')), 201); }
         reply(start_payin(whole($p['booking_id'] ?? null), text($p['phone'] ?? null), text($p['payment_method'] ?? null), $s['username'], $optional('test_amount_xaf')), 201);
     }
     if ($name === 'sync') {
@@ -347,6 +348,7 @@ function booking_route(string $route): void
         if (!gateway_config()['enabled']) { fail('Online payments are not connected', 503); }
         $p = body();
         $id = guest_booking_id($p);
+        if ($name === 'payin' && strtoupper(text($p['payment_method'] ?? null)) === 'I_CARD') { reply(start_card_payin($id, 'guest'), 201); }
         if ($name === 'payin') { reply(start_payin($id, text($p['phone'] ?? null), text($p['payment_method'] ?? null), 'guest'), 201); }
         reply(sync_intent($id, 'guest'));
     }

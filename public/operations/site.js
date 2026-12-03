@@ -40,6 +40,7 @@ const publicErrors={
   'Phone must be a valid Cameroon mobile number (2376XXXXXXXX)':['Saisissez un numéro mobile camerounais valide (6XX XX XX XX).','Enter a valid Cameroon mobile number (6XX XX XX XX).'],
   'Unable to detect Cameroon Mobile Money operator; specify MTN_MOBILEMONEY':['Choisissez MTN ou Orange Money.','Choose MTN or Orange Money.'],
   'Unable to detect Cameroon Mobile Money operator; specify MTN_MOMO or ORANGE_MONEY':['Choisissez MTN ou Orange Money.','Choose MTN or Orange Money.'],
+  'Card payment is not available':['Le paiement par carte n’est pas disponible pour le moment.','Card payment is not available right now.'],
   'Payment provider error':['Le fournisseur de paiement est indisponible. Réessayez dans quelques minutes.','The payment provider is unavailable. Please try again in a few minutes.']
 };
 window.BOPublicError=(message,status)=>{const known=publicErrors[message];if(known)return known[lang==='fr'?0:1];if(status===429)return lang==='fr'?'Trop de demandes. Veuillez réessayer plus tard.':'Too many requests. Please try again later.';if(status>=400&&status<500)return lang==='fr'?'Vérifiez les informations saisies et réessayez.':'Check the information entered and try again.';return lang==='fr'?'Le service est indisponible. Veuillez réessayer.':'The service is unavailable. Please try again.';};
@@ -188,10 +189,11 @@ if(manage){
 }
 const pay=q('[data-payment-lookup]');
 if(pay){
-  const T=lang==='fr'?{mm:'Mobile Money',pay:'Payer',op:'Opérateur',phone:'Numéro Mobile Money',check:'Vérifier le statut',wait:'En attente de votre validation sur le téléphone. Ne fermez pas cette page.',paid:'Paiement confirmé',paidMsg:'Votre paiement a été vérifié par notre serveur.',failed:'Paiement non abouti',retry:'Vous pouvez relancer un nouveau paiement.',tx:'Référence NOKASH',amount:'Montant à régler',print:'Imprimer le reçu',live:'Paiement en ligne actif',test:'Mode intégration',off:'Paiement en ligne indisponible',notyet:'Le paiement s’ouvre après confirmation de votre réservation par notre équipe.',sending:'Envoi de la demande…',checking:'Vérification…',next:'Prochain contrôle possible dans',sec:'s',reasons:{FAILED:'Échec',CANCELED:'Annulé',TIMEOUT:'Délai dépassé'},hint:'Opérateur détecté automatiquement, modifiable.'}:{mm:'Mobile Money',pay:'Pay',op:'Operator',phone:'Mobile Money number',check:'Check status',wait:'Waiting for your approval on the phone. Keep this page open.',paid:'Payment confirmed',paidMsg:'Your payment was verified by our server.',failed:'Payment did not complete',retry:'You can start a new payment.',tx:'NOKASH reference',amount:'Amount due',print:'Print receipt',live:'Online payment active',test:'Integration mode',off:'Online payment unavailable',notyet:'Payment opens after our team confirms your reservation.',sending:'Sending request…',checking:'Checking…',next:'Next check possible in',sec:'s',reasons:{FAILED:'Failed',CANCELED:'Canceled',TIMEOUT:'Timed out'},hint:'Operator detected automatically, editable.'};
+  const T=lang==='fr'?{mm:'Mobile Money',pay:'Payer',op:'Opérateur',phone:'Numéro Mobile Money',check:'Vérifier le statut',wait:'En attente de votre validation sur le téléphone. Ne fermez pas cette page.',paid:'Paiement confirmé',paidMsg:'Votre paiement a été vérifié par notre serveur.',failed:'Paiement non abouti',retry:'Vous pouvez relancer un nouveau paiement.',tx:'Référence NOKASH',amount:'Montant à régler',print:'Imprimer le reçu',live:'Paiement en ligne actif',test:'Mode intégration',off:'Paiement en ligne indisponible',notyet:'Le paiement s’ouvre après confirmation de votre réservation par notre équipe.',sending:'Envoi de la demande…',checking:'Vérification…',next:'Prochain contrôle possible dans',sec:'s',reasons:{FAILED:'Échec',CANCELED:'Annulé',TIMEOUT:'Délai dépassé'},hint:'Opérateur détecté automatiquement, modifiable.',card:'Carte bancaire',cardPay:'Payer par carte',how:'Mode de paiement',cardNote:'Vous saisissez votre carte sur la page sécurisée NOKASH, jamais sur ce site. Visa et Mastercard.',cardWait:'Finalisez le paiement sur la page sécurisée. Cette page se met à jour dès que NOKASH confirme.',cardOpen:'Ouvrir la page de paiement sécurisée',cardOpenBlocked:'La page de paiement ne s’est pas ouverte automatiquement : utilisez le bouton ci-dessous.'}:{mm:'Mobile Money',pay:'Pay',op:'Operator',phone:'Mobile Money number',check:'Check status',wait:'Waiting for your approval on the phone. Keep this page open.',paid:'Payment confirmed',paidMsg:'Your payment was verified by our server.',failed:'Payment did not complete',retry:'You can start a new payment.',tx:'NOKASH reference',amount:'Amount due',print:'Print receipt',live:'Online payment active',test:'Integration mode',off:'Online payment unavailable',notyet:'Payment opens after our team confirms your reservation.',sending:'Sending request…',checking:'Checking…',next:'Next check possible in',sec:'s',reasons:{FAILED:'Failed',CANCELED:'Canceled',TIMEOUT:'Timed out'},hint:'Operator detected automatically, editable.',card:'Bank card',cardPay:'Pay by card',how:'Payment method',cardNote:'You enter your card on the secure NOKASH page, never on this site. Visa and Mastercard.',cardWait:'Complete the payment on the secure page. This page updates as soon as NOKASH confirms.',cardOpen:'Open the secure payment page',cardOpenBlocked:'The payment page did not open automatically: use the button below.'};
   const gw=q('[data-gateway-status]');
   fetch('/api/booking/health',{cache:'no-store'}).then(r=>r.json()).then(h=>{if(!gw)return;const g=h.payment_gateway||{};gw.textContent=g.enabled?(g.integration_mode?T.test:T.live):T.off;gw.dataset.state=g.enabled?'on':'off';}).catch(()=>{if(gw)gw.textContent=T.off;});
-  let pollTimer=null,ctx=null,op='MTN_MOMO',current=null;
+  let pollTimer=null,ctx=null,op='MTN_MOMO',current=null,mode='momo';
+  const safeUrl=u=>/^https:\/\/[^\s"'<>]+$/.test(String(u||''))?u:'';
   const MTN=/^(?:237)?6(5[0-4]\d{6}|7\d{7}|8[0-4]\d{6})$/,ORANGE=/^(?:237)?6(40\d{6}|5[5-9]\d{6}|8[5-9]\d{6}|9\d{7})$/;
   const digits=v=>String(v||'').replace(/\D+/g,'');
   const detect=v=>{const d=digits(v);return MTN.test(d)?'MTN_MOMO':ORANGE.test(d)?'ORANGE_MONEY':''};
@@ -210,10 +212,15 @@ if(pay){
     const b=current,p=b.payment||{state:'not_initiated'},st=p.state;
     let html=`<strong>${xss(b.reference)}</strong><p>${xss(residence(b.property))}</p><p>${xss(b.checkin)} → ${xss(b.checkout)}</p><p>${L.status}: ${xss(localizedStatus(b.status))} · ${chip(st)}</p><p>${T.amount}: <strong>${cash(b.payable_xaf)}</strong></p>`;
     if(st==='paid'){html+=`<div class="bo-pay-panel is-paid" role="status"><strong>${T.paid}</strong><p>${T.paidMsg}</p><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><button type="button" class="button outline" data-action="print-customer-voucher">${T.print}</button></div>`}
+    else if(st==='pending'&&p.payment_method==='I_CARD'){const link=safeUrl(p.checkout_url);html+=`<div class="bo-pay-panel" role="status"><strong>${T.card}</strong><p>${T.cardWait}</p>${link?`<a class="button primary" href="${xss(link)}" target="_blank" rel="noopener noreferrer" data-pay-open>${T.cardOpen}</a>`:''}<p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><div class="bo-pay-actions"><button type="button" class="button outline" data-pay-check>${T.check}</button></div><p class="quiet" data-pay-note></p></div>`}
     else if(st==='pending'){const ussd=p.payment_method==='ORANGE_MONEY'?'#150#':'*126#';html+=`<div class="bo-pay-panel" role="status"><strong>${T.wait}</strong><div class="bo-ussd-box">${xss(ussd)}</div><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-check>${T.check}</button></div><p class="quiet" data-pay-note></p></div>`}
     else if(b.can_pay){
       const bad=['failed','canceled','timeout'].includes(st);
-      html+=`<div class="bo-pay-panel"${bad?' data-bad':''}>${bad?`<p class="bo-pay-error"><strong>${T.failed}</strong>${p.status_reason?' · '+xss(p.status_reason):''}. ${T.retry}</p>`:''}<strong>${T.mm}</strong><div class="bo-op-grid" role="group" aria-label="${T.op}"><button type="button" class="bo-op-btn" data-op="MTN_MOMO" aria-pressed="${op==='MTN_MOMO'}">MTN MoMo</button><button type="button" class="bo-op-btn" data-op="ORANGE_MONEY" aria-pressed="${op==='ORANGE_MONEY'}">Orange Money</button></div><label>${T.phone}<input data-pay-phone type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX" value="${xss(b.phone_hint||'')}"></label><p class="quiet">${T.hint}</p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-submit>${T.pay} ${cash(b.payable_xaf)} · ${T.mm}</button></div><p class="quiet" data-pay-note></p></div>`;
+      const cardOn=!!b.payment_gateway?.card_enabled;if(!cardOn)mode='momo';
+      const err=bad?`<p class="bo-pay-error"><strong>${T.failed}</strong>${p.status_reason?' · '+xss(p.status_reason):''}. ${T.retry}</p>`:'';
+      const tabs=cardOn?`<div class="bo-op-grid" role="group" aria-label="${T.how}"><button type="button" class="bo-op-btn" data-mode="momo" aria-pressed="${mode==='momo'}">${T.mm}</button><button type="button" class="bo-op-btn" data-mode="card" aria-pressed="${mode==='card'}">${T.card}</button></div>`:`<strong>${T.mm}</strong>`;
+      if(mode==='card'){html+=`<div class="bo-pay-panel"${bad?' data-bad':''}>${err}${tabs}<p class="quiet">${T.cardNote}</p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-card>${T.cardPay} ${cash(b.payable_xaf)}</button></div><p class="quiet" data-pay-note></p></div>`}
+      else{html+=`<div class="bo-pay-panel"${bad?' data-bad':''}>${err}${tabs}<div class="bo-op-grid" role="group" aria-label="${T.op}"><button type="button" class="bo-op-btn" data-op="MTN_MOMO" aria-pressed="${op==='MTN_MOMO'}">MTN MoMo</button><button type="button" class="bo-op-btn" data-op="ORANGE_MONEY" aria-pressed="${op==='ORANGE_MONEY'}">Orange Money</button></div><label>${T.phone}<input data-pay-phone type="tel" inputmode="tel" autocomplete="tel" placeholder="6XX XX XX XX" value="${xss(b.phone_hint||'')}"></label><p class="quiet">${T.hint}</p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-submit>${T.pay} ${cash(b.payable_xaf)} · ${T.mm}</button></div><p class="quiet" data-pay-note></p></div>`}
     } else if(['pending','confirmed'].includes(b.status)===false&&st==='not_initiated'){html+=`<p>${T.notyet}</p>`}
     else if(b.status==='pending'){html+=`<p>${T.notyet}</p>`}
     result(pay,html);
@@ -222,8 +229,22 @@ if(pay){
   }
   pay.addEventListener('input',e=>{if(e.target.matches('[data-pay-phone]')){const a=detect(e.target.value);if(a){op=a;qa('[data-op]',pay).forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.op===op)))}}});
   pay.addEventListener('click',async e=>{
+    const m=e.target.closest('[data-mode]');if(m){mode=m.dataset.mode;draw();return}
     const o=e.target.closest('[data-op]');if(o){op=o.dataset.op;qa('[data-op]',pay).forEach(x=>x.setAttribute('aria-pressed',String(x===o)));return}
     if(e.target.closest('[data-pay-check]')){check(true);return}
+    const card=e.target.closest('[data-pay-card]');
+    if(card){
+      const note=q('[data-pay-note]',pay);card.disabled=true;if(note)note.textContent=T.sending;
+      const tab=window.open('about:blank','_blank');
+      try{
+        const d=await api('/public/nokash/payin',{method:'POST',body:JSON.stringify({...ctx,payment_method:'I_CARD'})});
+        const link=safeUrl(d.payment_url);current.payment=d.intent;current.can_pay=false;
+        if(tab&&link){tab.opener=null;tab.location.href=link}else if(tab){tab.close()}
+        draw();
+        if(!tab||!link){const n=q('[data-pay-note]',pay);if(n)n.textContent=T.cardOpenBlocked}
+      }catch(err){if(tab)tab.close();if(note)note.textContent=err.message;card.disabled=false}
+      return;
+    }
     const go=e.target.closest('[data-pay-submit]');if(!go)return;
     const note=q('[data-pay-note]',pay),phone=q('[data-pay-phone]',pay)?.value||'';go.disabled=true;if(note)note.textContent=T.sending;
     try{const d=await api('/public/nokash/payin',{method:'POST',body:JSON.stringify({...ctx,phone,payment_method:op})});current.payment=d.intent;current.can_pay=false;draw()}

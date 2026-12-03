@@ -26,21 +26,33 @@ def sign(body, key=I_KEY):
     return 't=1,s=' + hmac.new(key.encode(), ':'.join(parts).encode(), hashlib.sha256).hexdigest()
 
 
+def sign_card(body, key=I_KEY):
+    parts = ['null' if body.get(k) is None else str(body.get(k)) for k in ('id', 'amount', 'orderId', 'status', 'user_name')]
+    return hmac.new(key.encode(), ':'.join(parts).encode(), hashlib.sha256).hexdigest()
+
+
 class FakeNokash:
     def __init__(self):
         self.calls = []
         self.status = 'PENDING'
         self.orders = {}
+        self.card_url = 'https://checkout.nokash.example/pay?t=abc'
 
     def __call__(self, method, path, payload=None, headers=None, query=None):
         self.calls.append((method, path, payload, headers, query))
         if path.endswith('/api-payin-request/407') or path.endswith('/api-payout-request/407'):
             txid = 'tx_' + secrets.token_hex(4)
+            if payload.get('payment_method') == 'I_CARD':
+                self.orders[txid] = (payload['order_id'], payload['amount'], None)
+                return {'status': 'REQUEST_OK', 'message': 'Payment pending validation', 'data': {'id': txid, 'order_id': payload['order_id'], 'amount': payload['amount'], 'currency': 'XAF', 'country': 'CM', 'status': 'PENDING', 'payment_url': self.card_url, 'user_name': payload['user_data']['user_name'], 'user_email': payload['user_data']['user_email']}}
             self.orders[txid] = (payload['order_id'], payload['amount'], payload['user_data']['user_phone'])
             return {'status': 'REQUEST_OK', 'message': 'ok', 'data': {'id': txid, 'status': 'PENDING', 'amount': payload['amount'], 'orderId': payload['order_id'], 'phone': payload['user_data']['user_phone']}}
         if path.endswith('/611/status-request'):
             order, amount, phone = self.orders[query['transaction_id']]
-            return {'status': 'REQUEST_OK', 'message': 'ok', 'data': {'id': query['transaction_id'], 'orderId': order, 'amount': amount, 'status': self.status, 'statusReason': None if self.status == 'SUCCESS' else 'reason', 'phone': phone}}
+            data = {'id': query['transaction_id'], 'orderId': order, 'amount': amount, 'status': self.status, 'statusReason': None if self.status == 'SUCCESS' else 'reason'}
+            if phone is not None:
+                data['phone'] = phone
+            return {'status': 'REQUEST_OK', 'message': 'ok', 'data': data}
         if path.endswith('/trans/auth'):
             return {'status': 'LOGIN_SUCCESS', 'message': 'ok', 'data': 'CODE'}
         if path.endswith('/301/get-balance'):
@@ -50,7 +62,7 @@ class FakeNokash:
 
 class NokashOperations(unittest.TestCase):
     def setUp(self):
-        self.env = {k: os.environ.get(k) for k in ('NOKASH_ENABLED', 'NOKASH_I_SPACE_KEY', 'NOKASH_APP_SPACE_KEY', 'NOKASH_INTEGRATION_HEADER', 'NOKASH_CALLBACK_URL', 'NOKASH_TEST_CHECKOUT')}
+        self.env = {k: os.environ.get(k) for k in ('NOKASH_ENABLED', 'NOKASH_I_SPACE_KEY', 'NOKASH_APP_SPACE_KEY', 'NOKASH_INTEGRATION_HEADER', 'NOKASH_CALLBACK_URL', 'NOKASH_TEST_CHECKOUT', 'NOKASH_CARD_ENABLED')}
         os.environ.update(NOKASH_TEST_CHECKOUT='YES', NOKASH_ENABLED='YES', NOKASH_I_SPACE_KEY=I_KEY, NOKASH_APP_SPACE_KEY=APP_KEY, NOKASH_INTEGRATION_HEADER=HDR, NOKASH_CALLBACK_URL='https://example.test/api/booking/nokash/callback')
         self.addCleanup(self.restore)
         self.tmp = tempfile.TemporaryDirectory(dir=ROOT / 'QA')
@@ -94,6 +106,102 @@ class NokashOperations(unittest.TestCase):
     def intent(self):
         with ops.db(self.path) as cx:
             return dict(cx.execute('SELECT * FROM payment_intents WHERE booking_id=?', (self.bid,)).fetchone())
+
+    def card(self):
+        return self.client.post('/api/booking/public/nokash/payin', json={'reference': self.ref, 'email': 'pay@example.invalid', 'payment_method': 'I_CARD'}, headers=self.origin)
+
+    def test_card_is_off_unless_enabled(self):
+        self.confirm()
+        self.assertEqual(self.card().status_code, 409)
+        self.assertEqual(self.fake.calls, [])
+        self.assertNotIn('I_CARD', self.client.get('/api/booking/health').get_json()['payment_gateway']['methods'])
+        self.assertEqual(self.intent_or_none(), None)
+
+    def intent_or_none(self):
+        with ops.db(self.path) as cx:
+            row = cx.execute('SELECT * FROM payment_intents WHERE booking_id=?', (self.bid,)).fetchone()
+            return dict(row) if row else None
+
+    def test_card_payin_status_and_checkout_url(self):
+        os.environ['NOKASH_CARD_ENABLED'] = 'YES'
+        self.assertIn('I_CARD', self.client.get('/api/booking/health').get_json()['payment_gateway']['methods'])
+        self.assertEqual(self.card().status_code, 409)  # not confirmed yet
+        self.confirm()
+        with ops.db(self.path) as cx:
+            cx.execute("UPDATE bookings SET guest=? WHERE id=?", ("Jean-Luc O'Brien (VIP)", self.bid))
+        r = self.card()
+        self.assertEqual(r.status_code, 201, r.get_json())
+        data = r.get_json()
+        self.assertEqual(data['payment_method'], 'I_CARD')
+        self.assertEqual(data['payment_url'], self.fake.card_url)
+        method, path, payload, headers, query = self.fake.calls[0]
+        self.assertTrue(path.endswith('/api-payin-request/407'))
+        self.assertEqual((payload['country'], payload['payment_method'], payload['payment_type']), ('CM', 'I_CARD', 'CM_I_CARD'))
+        self.assertIsInstance(payload['amount'], str)
+        self.assertEqual(payload['user_data'], {'user_name': 'Jean Luc O Brien VIP', 'user_email': 'pay@example.invalid'})
+        self.assertNotIn('user_phone', payload['user_data'])
+        self.assertEqual(headers['X-NK-Integration'], HDR)
+        self.assertNotIn('hmac-signature', headers)
+        self.assertEqual(payload['callback_url'], 'https://example.test/api/booking/nokash/callback')
+        row = self.intent()
+        self.assertEqual((row['state'], row['payment_method'], row['payer_phone']), ('pending', 'I_CARD', ''))
+        lookup = self.client.post('/api/booking/public/lookup', json={'reference': self.ref, 'email': 'pay@example.invalid'}, headers=self.origin).get_json()['booking']
+        self.assertEqual(lookup['payment']['checkout_url'], self.fake.card_url)
+        self.assertFalse(lookup['can_pay'])
+        self.assertEqual(self.card().status_code, 409)  # pending already
+        self.assertEqual(self.payin().status_code, 409)  # mobile money cannot start a second payment either
+        with ops.db(self.path) as cx:
+            cx.execute('UPDATE payment_intents SET last_status_check_at=0')
+        self.fake.status = 'SUCCESS'
+        done = self.status().get_json()
+        self.assertEqual(done['intent']['state'], 'paid')
+        self.assertNotIn('checkout_url', done['intent'])
+
+    def test_card_failure_allows_a_new_card_payment(self):
+        os.environ['NOKASH_CARD_ENABLED'] = 'YES'
+        self.confirm()
+        self.assertEqual(self.card().status_code, 201)
+        first = self.intent()['external_reference']
+        with ops.db(self.path) as cx:
+            cx.execute('UPDATE payment_intents SET last_status_check_at=0')
+        self.fake.status = 'CANCELED'
+        self.assertEqual(self.status().get_json()['intent']['state'], 'canceled')
+        lookup = self.client.post('/api/booking/public/lookup', json={'reference': self.ref, 'email': 'pay@example.invalid'}, headers=self.origin).get_json()['booking']
+        self.assertTrue(lookup['can_pay'])
+        self.assertNotIn('checkout_url', lookup['payment'])
+        self.assertEqual(self.card().status_code, 201)
+        self.assertNotEqual(self.intent()['external_reference'], first)
+
+    def test_card_callback_uses_user_name_signature(self):
+        os.environ['NOKASH_CARD_ENABLED'] = 'YES'
+        self.confirm()
+        self.assertEqual(self.card().status_code, 201)
+        it = self.intent()
+        body = {'id': it['provider_transaction_id'], 'orderId': it['external_reference'], 'status': 'SUCCESS', 'statusReason': None, 'amount': it['amount_xaf'],
+                'initiatedAt': '2026-09-22T16:38:05', 'user_name': 'Pay Guest', 'user_email': 'pay@example.invalid', 'user_bank_code': None, 'user_bank_account': None}
+        post = lambda header: self.client.post('/api/booking/nokash/callback', json=body, headers={'hmac-signature': header} if header else {})
+        self.assertEqual(post(sign_card(body, 'wrong')).status_code, 401)
+        self.assertEqual(post('').status_code, 401)
+        self.assertEqual(post(sign_card({**body, 'user_name': 'Someone Else'})).status_code, 401)
+        self.fake.status = 'PENDING'  # signed SUCCESS that NOKASH does not confirm must not credit
+        post(sign_card(body))
+        self.assertEqual(self.intent()['state'], 'pending')
+        self.fake.status = 'SUCCESS'
+        ok = post(sign_card(body))
+        self.assertEqual(ok.status_code, 200, ok.get_json())
+        self.assertEqual(self.intent()['state'], 'paid')
+        self.assertTrue(post(sign_card(body)).get_json().get('duplicate'))
+        # the Mobile Money signature scheme still works for the same endpoint
+        self.assertEqual(post('t=1,s=' + sign_card(body)).status_code, 200)
+
+    def test_card_response_without_secure_page_is_not_trusted(self):
+        os.environ['NOKASH_CARD_ENABLED'] = 'YES'
+        self.confirm()
+        self.fake.card_url = 'http://insecure.example/pay'
+        self.assertEqual(self.card().status_code, 502)
+        row = self.intent()
+        self.assertEqual(row['state'], 'unknown')
+        self.assertEqual(row['checkout_url'], '')
 
     def test_unconfirmed_booking_cannot_pay_and_secrets_not_leaked(self):
         self.assertEqual(self.payin().status_code, 409)
