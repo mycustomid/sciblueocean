@@ -94,9 +94,16 @@ function nk_verify_callback(array $body, string $header, string $key): bool
     if ($header === '' || $key === '') { return false; }
     $signature = nk_header_signature($header);
     if ($signature === '') { return false; }
+    /* The amount may be printed as 5000 or 5000.0 depending on the sender; both spellings are tried. */
+    $amount = $body['amount'] ?? null;
+    $spellings = [nk_signed_value($amount)];
+    if (is_numeric($amount) && floor((float)$amount) == (float)$amount) { $spellings[] = (string)(int)$amount; }
     foreach (['phone', 'user_name'] as $last) {
-        $signed = implode(':', array_map(fn($field) => nk_signed_value($body[$field] ?? null), ['id', 'amount', 'orderId', 'status', $last]));
-        if (hash_equals(hash_hmac('sha256', $signed, $key), $signature)) { return true; }
+        foreach (array_unique($spellings) as $spelling) {
+            $parts = array_map(fn($field) => nk_signed_value($body[$field] ?? null), ['id', 'amount', 'orderId', 'status', $last]);
+            $parts[1] = $spelling;
+            if (hash_equals(hash_hmac('sha256', implode(':', $parts), $key), $signature)) { return true; }
+        }
     }
     return false;
 }
@@ -197,10 +204,12 @@ function nk_payin(string $order, int $amount, string $phone, string $method, str
     return nk_transfer_result($response, $order, $amount, $phone, 'Gateway response missing transaction id');
 }
 
-/* The payer name accepts letters, digits and spaces only. */
+/* The payer name accepts letters, digits and spaces only: accents are folded to plain letters (Hélène -> Helene). */
 function nk_card_name(string $name): string
 {
-    $clean = trim((string)preg_replace('/\s+/u', ' ', (string)preg_replace('/[^\p{L}\p{N} ]+/u', ' ', $name)));
+    $name = strtr($name, ['À'=>'A','Á'=>'A','Â'=>'A','Ã'=>'A','Ä'=>'A','Å'=>'A','Æ'=>'AE','Ç'=>'C','È'=>'E','É'=>'E','Ê'=>'E','Ë'=>'E','Ì'=>'I','Í'=>'I','Î'=>'I','Ï'=>'I','Ñ'=>'N','Ò'=>'O','Ó'=>'O','Ô'=>'O','Õ'=>'O','Ö'=>'O','Œ'=>'OE','Ù'=>'U','Ú'=>'U','Û'=>'U','Ü'=>'U','Ý'=>'Y',
+        'à'=>'a','á'=>'a','â'=>'a','ã'=>'a','ä'=>'a','å'=>'a','æ'=>'ae','ç'=>'c','è'=>'e','é'=>'e','ê'=>'e','ë'=>'e','ì'=>'i','í'=>'i','î'=>'i','ï'=>'i','ñ'=>'n','ò'=>'o','ó'=>'o','ô'=>'o','õ'=>'o','ö'=>'o','œ'=>'oe','ù'=>'u','ú'=>'u','û'=>'u','ü'=>'u','ý'=>'y','ÿ'=>'y','ß'=>'ss']);
+    $clean = trim((string)preg_replace('/\s+/', ' ', (string)preg_replace('/[^A-Za-z0-9 ]+/', ' ', $name)));
     return $clean === '' ? 'Guest' : mb_substr($clean, 0, 60);
 }
 

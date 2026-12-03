@@ -30,6 +30,7 @@ import os
 import re
 import ssl
 import time
+import unicodedata
 from typing import Any, Callable
 from urllib.parse import urlencode, urlparse
 
@@ -205,17 +206,28 @@ def verify_callback_signature(body: dict[str, Any], header: str, i_space_key: st
     sig = header_signature(header)
     if not sig:
         return False
+    amount = body.get("amount")
+    spellings = [None if amount is None else str(amount)]
+    try:
+        if amount is not None and not isinstance(amount, bool) and float(amount) == int(float(amount)):
+            spellings.append(str(int(float(amount))))
+    except (TypeError, ValueError, OverflowError):
+        pass
     for last in ("phone", "user_name"):
-        signed = ":".join("null" if body.get(field) is None else str(body.get(field)) for field in ("id", "amount", "orderId", "status", last))
-        expected = hmac.new(i_space_key.encode("utf-8"), signed.encode("utf-8"), hashlib.sha256).hexdigest()
-        if hmac.compare_digest(expected, sig):
-            return True
+        for spelling in dict.fromkeys(spellings):
+            parts = ["null" if body.get(field) is None else str(body.get(field)) for field in ("id", "amount", "orderId", "status", last)]
+            parts[1] = "null" if spelling is None else spelling
+            expected = hmac.new(i_space_key.encode("utf-8"), ":".join(parts).encode("utf-8"), hashlib.sha256).hexdigest()
+            if hmac.compare_digest(expected, sig):
+                return True
     return False
 
 
 def card_payer_name(name: str) -> str:
     """The card payer name accepts letters, digits and spaces only."""
-    cleaned = " ".join(re.sub(r"[^\w ]+|_", " ", str(name or ""), flags=re.UNICODE).split())
+    folded = unicodedata.normalize("NFKD", str(name or "")).replace("ß", "ss").replace("æ", "ae").replace("Æ", "AE").replace("œ", "oe").replace("Œ", "OE")
+    ascii_only = "".join(ch for ch in folded if not unicodedata.combining(ch))
+    cleaned = " ".join(re.sub(r"[^A-Za-z0-9 ]+", " ", ascii_only).split())
     return cleaned[:60] or "Guest"
 
 

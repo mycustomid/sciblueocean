@@ -142,6 +142,15 @@ class NokashOperations(unittest.TestCase):
         self.assertEqual((payload['country'], payload['payment_method'], payload['payment_type']), ('CM', 'I_CARD', 'CM_I_CARD'))
         self.assertIsInstance(payload['amount'], str)
         self.assertEqual(payload['user_data'], {'user_name': 'Jean Luc O Brien VIP', 'user_email': 'pay@example.invalid'})
+        with ops.db(self.path) as cx:
+            cx.execute("UPDATE payment_intents SET state='failed'")
+            cx.execute("UPDATE bookings SET guest=? WHERE id=?", ('Hélène Nguéma-Çelik', self.bid))
+        self.assertEqual(self.card().status_code, 201)
+        self.assertEqual(self.fake.calls[-1][2]['user_data']['user_name'], 'Helene Nguema Celik')
+        with ops.db(self.path) as cx:
+            cx.execute("UPDATE payment_intents SET state='failed'")
+            cx.execute("UPDATE bookings SET guest=? WHERE id=?", ("Jean-Luc O'Brien (VIP)", self.bid))
+        self.assertEqual(self.card().status_code, 201)
         self.assertNotIn('user_phone', payload['user_data'])
         self.assertEqual(headers['X-NK-Integration'], HDR)
         self.assertNotIn('hmac-signature', headers)
@@ -194,6 +203,9 @@ class NokashOperations(unittest.TestCase):
         self.assertEqual(ok.status_code, 200, ok.get_json())
         self.assertEqual(self.intent()['state'], 'paid')
         self.assertTrue(post(sign_card(body)).get_json().get('duplicate'))
+        # a sender that prints the amount as 5000.0 is accepted too
+        floaty = {**body, 'amount': float(body['amount'])}
+        self.assertEqual(self.client.post('/api/booking/nokash/callback', json=floaty, headers={'hmac-signature': sign_card(body)}).status_code, 200)
         # the Mobile Money signature scheme still works for the same endpoint
         self.assertEqual(post('t=1,s=' + sign_card(body)).status_code, 200)
 
