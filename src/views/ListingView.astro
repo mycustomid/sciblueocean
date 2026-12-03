@@ -149,10 +149,14 @@ const breadcrumb = {
                     </div>
                   </div>
                   <div class="rt-body">
+                    <p class="rt-tags">
+                      <span class={`rt-tag ${c.occupied ? 'is-busy' : 'is-open'}`}>{c.occupied ? t('l.catOccupied') : t('l.catOpen')}</span>
+                      <span class="rt-tag">{c.stay === 'short' ? t('l.catShort') : t('l.catLong')}</span>
+                    </p>
                     <h3>{c.title[lang]}</h3>
-                    <p class="rt-facts">{t('l.catSize', { n: c.size })} · {t('l.catGuests', { n: c.maxGuests })} · {c.bed[lang]}</p>
+                    <p class="rt-facts">{[t('l.catSize', { n: c.size }), c.bedrooms > 1 ? t('l.catBedN', { n: c.bedrooms }) : t('l.catBed1'), c.maxGuests ? t('l.catGuests', { n: c.maxGuests }) : '', c.bed?.[lang] ?? '', c.units > 1 ? t('l.catUnitN', { n: c.units }) : t('l.catUnit1')].filter(Boolean).join(' · ')}</p>
                     <p>{c.text[lang]}</p>
-                    <ul class="rt-chips">{c.amenities.map((id) => <li><Icon name={AMENITIES[id].icon} /> {AMENITIES[id].label[lang]}</li>)}</ul>
+                    {c.amenities.length > 0 && <ul class="rt-chips">{c.amenities.map((id) => <li><Icon name={AMENITIES[id].icon} /> {AMENITIES[id].label[lang]}</li>)}</ul>}
                   </div>
                 </article>
               ))}

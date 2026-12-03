@@ -36,7 +36,7 @@ export type AmenityId =
   | 'living';
 
 export const AMENITIES: Record<AmenityId, { icon: string; label: L10n }> = {
-  'private-studio': { icon: 'home', label: { fr: 'Studio privé', en: 'Private studio' } },
+  'private-studio': { icon: 'home', label: { fr: 'Appartement privé', en: 'Private apartment' } },
   secure: { icon: 'shield', label: { fr: 'Résidence sécurisée', en: 'Secure residence' } },
   parking: { icon: 'car', label: { fr: 'Parking sur place', en: 'On-site parking' } },
   team: { icon: 'users', label: { fr: 'Équipe sur place', en: 'On-site team' } },
@@ -79,8 +79,15 @@ export interface RoomCategory {
   title: L10n;
   text: L10n;
   size: number; // m2
-  maxGuests: number;
-  bed: L10n;
+  /** Not stated for units that are not bookable today. */
+  maxGuests?: number;
+  bedrooms: number;
+  /** How many apartments of this kind the residence has. */
+  units: number;
+  stay: 'short' | 'long';
+  /** Long-stay apartments are occupied for now; only the short-stay one takes requests. */
+  occupied: boolean;
+  bed?: L10n;
   amenities: AmenityId[];
   photos: Photo[];
 }
@@ -92,7 +99,7 @@ export interface Residence {
   name: string;
   billing: Billing;
   district: L10n;
-  /** Number of rooms stated on the existing pages (Miague: 25; planned capacity for the other two). */
+  /** Number of apartments (Miague: 6 as stated by the owner; planned capacity for the other two). */
   rooms: number;
   photos: Photo[];
   /** True when photos are architectural renders, not photographs. */
@@ -165,18 +172,18 @@ export const RESIDENCES: Residence[] = [
     name: 'Résidence Miague',
     billing: 'nightly',
     district: bonapriso,
-    rooms: 25,
+    rooms: 6,
     photos: miaguePhotos,
     renders: false,
     headline: { fr: 'Votre pied-à-terre à Bonapriso', en: 'Your own place in Bonapriso' },
     description: [
       {
-        fr: 'Un lieu calme pour quelques nuits, avec une adresse facile à retrouver et le soutien d’une équipe locale. Les autres appartements de la résidence sont actuellement occupés.',
-        en: 'A peaceful address for a few nights, supported by a local team. The larger apartments in this residence are currently occupied.',
+        fr: 'Un appartement d’une chambre de 75 m² pour quelques nuits, avec une adresse facile à retrouver et le soutien d’une équipe locale. Les autres appartements de la résidence sont en long séjour et actuellement occupés.',
+        en: 'A 75 m² one-bedroom apartment for a few nights, supported by a local team. The other apartments in this residence are long-stay and currently occupied.',
       },
       {
-        fr: 'La Résidence Miague propose 25 chambres à Bonapriso. Une demande n’est pas une confirmation : l’équipe vérifie la disponibilité, puis vous réglez en ligne.',
-        en: 'Résidence Miague offers 25 rooms in Bonapriso. A request is not a confirmation: the team checks availability, then you pay online.',
+        fr: 'La Résidence Miague compte 6 appartements à Bonapriso. Une demande n’est pas une confirmation : l’équipe vérifie la disponibilité, puis vous réglez en ligne.',
+        en: 'Résidence Miague has 6 apartments in Bonapriso. A request is not a confirmation: the team checks availability, then you pay online.',
       },
     ],
     highlights: [
@@ -189,8 +196,8 @@ export const RESIDENCES: Residence[] = [
         id: 'miague-studio',
         residence: 'miague',
         billing: 'nightly',
-        title: { fr: 'Studio à Bonapriso', en: 'Studio in Bonapriso' },
-        subtitle: { fr: 'Studio privé · Résidence Miague', en: 'Private studio · Résidence Miague' },
+        title: { fr: 'Appartement 1 chambre à Bonapriso', en: '1-bedroom apartment in Bonapriso' },
+        subtitle: { fr: 'Appartement privé · Résidence Miague', en: 'Private apartment · Résidence Miague' },
         maxGuests: 2,
         amenities: ['private-studio', 'ac', 'wifi', 'hotwater', 'tv', 'kitchen', 'secure', 'parking', 'team'],
         photos: [],
@@ -198,31 +205,37 @@ export const RESIDENCES: Residence[] = [
     ],
     categories: [
       {
-        id: 'classic',
-        title: { fr: 'Chambre Classic', en: 'Classic room' },
-        text: { fr: 'Une chambre simple et calme pour une ou deux personnes, avec salle d’eau privée.', en: 'A calm, simple room for one or two guests with a private bathroom.' },
-        size: 22, maxGuests: 2,
+        id: 'one-bed',
+        title: { fr: 'Appartement 1 chambre', en: '1-bedroom apartment' },
+        text: { fr: 'Le seul appartement en court séjour : une chambre, un séjour et une cuisine, pour une ou deux personnes.', en: 'The only short-stay apartment: one bedroom, a living area and a kitchen, for one or two guests.' },
+        size: 75, bedrooms: 1, units: 1, stay: 'short', occupied: false, maxGuests: 2,
         bed: { fr: '1 lit double', en: '1 double bed' },
-        amenities: ['ac', 'wifi', 'hotwater', 'tv'],
-        photos: classicPhotos,
+        amenities: ['ac', 'wifi', 'hotwater', 'tv', 'kitchen'],
+        photos: suitePhotos,
       },
       {
-        id: 'comfort',
-        title: { fr: 'Chambre Confort', en: 'Comfort room' },
-        text: { fr: 'Plus d’espace, un coin cuisine et un balcon pour les séjours de quelques nuits.', en: 'More space, a kitchenette and a balcony for stays of a few nights.' },
-        size: 28, maxGuests: 2,
-        bed: { fr: '1 lit double', en: '1 double bed' },
-        amenities: ['ac', 'wifi', 'hotwater', 'tv', 'kitchen', 'balcony'],
+        id: 'two-bed',
+        title: { fr: 'Appartement 2 chambres', en: '2-bedroom apartment' },
+        text: { fr: 'Deux appartements de 2 chambres en long séjour, actuellement occupés.', en: 'Two 2-bedroom apartments for long stays, currently occupied.' },
+        size: 100, bedrooms: 2, units: 2, stay: 'long', occupied: true,
+        amenities: [],
         photos: comfortPhotos,
       },
       {
-        id: 'suite',
-        title: { fr: 'Suite', en: 'Suite' },
-        text: { fr: 'Salon séparé, chambre fermée et cuisine équipée, pour les séjours plus longs ou en petit groupe.', en: 'A separate living room, closed bedroom and equipped kitchen for longer stays or small groups.' },
-        size: 45, maxGuests: 3,
-        bed: { fr: '1 lit double + canapé-lit', en: '1 double bed + sofa bed' },
-        amenities: ['ac', 'wifi', 'hotwater', 'tv', 'kitchen', 'balcony', 'living'],
-        photos: suitePhotos,
+        id: 'three-bed',
+        title: { fr: 'Appartement 3 chambres', en: '3-bedroom apartment' },
+        text: { fr: 'Deux appartements de 3 chambres en long séjour, actuellement occupés.', en: 'Two 3-bedroom apartments for long stays, currently occupied.' },
+        size: 150, bedrooms: 3, units: 2, stay: 'long', occupied: true,
+        amenities: [],
+        photos: [suitePhotos[1], suitePhotos[2]],
+      },
+      {
+        id: 'penthouse',
+        title: { fr: 'Penthouse 4 chambres', en: '4-bedroom penthouse' },
+        text: { fr: 'Le penthouse de la résidence, en long séjour, actuellement occupé.', en: 'The residence penthouse, for long stays, currently occupied.' },
+        size: 250, bedrooms: 4, units: 1, stay: 'long', occupied: true,
+        amenities: [],
+        photos: [miaguePhotos[5], classicPhotos[1]],
       },
     ],
   },

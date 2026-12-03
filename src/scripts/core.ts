@@ -152,7 +152,7 @@ const publicErrors: Record<string, [string, string]> = {
   'Check-in date cannot be in the past': ['La date d’arrivée ne peut pas être passée.', 'The check-in date cannot be in the past.'],
   'Choose a stay of 1 to 180 nights': ['Choisissez un séjour de 1 à 180 nuits.', 'Choose a stay of 1 to 180 nights.'],
   'Guests must be an integer': ['Choisissez un nombre entier de voyageurs.', 'Choose a whole number of guests.'],
-  'Miague studios accommodate 1 or 2 guests': ['Les studios accueillent 1 ou 2 voyageurs.', 'Studios accommodate 1 or 2 guests.'],
+  'Miague studios accommodate 1 or 2 guests': ['L’appartement accueille 1 ou 2 voyageurs.', 'The apartment accommodates 1 or 2 guests.'],
   'Monthly residences accept 1 or 2 guests': ['Les résidences mensuelles accueillent 1 ou 2 voyageurs.', 'Monthly residences accept 1 or 2 guests.'],
   'Choose a stay of 1 to 12 months': ['Choisissez une durée de 1 à 12 mois.', 'Choose a stay of 1 to 12 months.'],
   'Booking is currently closed for this residence': ['Les réservations sont actuellement fermées pour cette résidence.', 'Booking is currently closed for this residence.'],

@@ -31,7 +31,7 @@ export const INFO: Record<string, InfoPage> = {
       {
         t: 'faq',
         items: [
-          { q: p('Quelle résidence puis-je réserver maintenant ?', 'Which residence can I book today?'), a: p('Le studio privé de la Résidence Miague reçoit des demandes de réservation. Les grands appartements de la résidence sont occupés.', 'The private studio at Résidence Miague accepts booking requests. The larger apartments in the residence are occupied.') },
+          { q: p('Quelle résidence puis-je réserver maintenant ?', 'Which residence can I book today?'), a: p('L’appartement 1 chambre (75 m²) de la Résidence Miague reçoit des demandes de réservation. Les cinq autres appartements, en long séjour, sont actuellement occupés.', 'The 1-bedroom apartment (75 m²) at Résidence Miague accepts booking requests. The five other long-stay apartments are currently occupied.') },
           { q: p('Les séjours mensuels sont-ils ouverts ?', 'Are monthly stays open?'), a: p('Ebène et Amara sont des résidences de séjours mensuels. Quand l’équipe ouvre les réservations d’une résidence, vous choisissez une date d’arrivée et une durée de 1 à 12 mois. Sinon, vous pouvez laisser votre intérêt pour être informé de l’ouverture.', 'Ebène and Amara are monthly-stay residences. When the team opens bookings for a residence, you choose an arrival date and a length of 1 to 12 months. Otherwise you can register your interest to hear when it opens.') },
           { q: p('Pourquoi ne vois-je pas de tarif ?', 'Why don’t I see a price?'), a: p('Les tarifs varient selon les dates. Ils s’affichent en direct dès que vous choisissez vos dates ; le montant final est confirmé par l’équipe.', 'Rates change with dates. They appear live as soon as you choose your dates; the final amount is confirmed by the team.') },
           { q: p('Comment fonctionne une demande ?', 'How does a request work?'), a: p('Choisissez vos dates, consultez le montant indicatif, puis envoyez la demande. L’équipe doit confirmer la disponibilité.', 'Choose your dates, review the indicative amount, then send the request. The team must confirm availability.') },
@@ -85,7 +85,7 @@ export const INFO: Record<string, InfoPage> = {
         t: 'cards',
         items: [
           { n: '01', h: p('Avant l’arrivée', 'Before you arrive'), p: p('Horaires, documents utiles et contacts : les points à vérifier avec la réception.', 'Check times, useful documents and contact details with reception.'), href: 'faq/' },
-          { n: '02', h: p('Quelques nuits à Miague', 'A few nights at Miague'), p: p('Un studio privé, une résidence sécurisée et une réservation sur demande.', 'A private studio, secure residence and booking on request.'), href: 'stays/miague/' },
+          { n: '02', h: p('Quelques nuits à Miague', 'A few nights at Miague'), p: p('Un appartement privé, une résidence sécurisée et une réservation sur demande.', 'A private apartment, secure residence and booking on request.'), href: 'stays/miague/' },
           { n: '03', h: p('Préparer un séjour mensuel', 'Plan your monthly stay'), p: p('Découvrez Ebène et Amara avant de prévoir votre installation.', 'Discover Ebène and Amara before scheduling a move.'), href: 'monthly/' },
         ],
       },
