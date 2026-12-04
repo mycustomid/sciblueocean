@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ListingCard from '../components/ListingCard.astro';
 import Reviews from '../components/Reviews.astro';
-import { AMENITIES, listingsFrom, residenceBySlug, type Lang } from '../data/listings';
+import { AMENITIES, PHOTO_GROUPS, listingsFrom, residenceBySlug, type Lang } from '../data/listings';
 import { LOCATIONS, mapEmbedUrl, mapsLink } from '../data/locations';
 import { small } from '../data/photo';
 import { makeT, L } from '../i18n/strings';
@@ -20,6 +20,11 @@ const monthly = type.billing === 'monthly';
 const photos = listing.photos;
 const shown = photos.slice(0, 5);
 const VISIBLE_AMENITIES = 8;
+const indexed = photos.map((p, i) => ({ p, i }));
+const tour = PHOTO_GROUPS.map((g) => ({ ...g, items: indexed.filter((x) => x.p.group === g.id) })).filter((g) => g.items.length > 0);
+// Residences without grouped photos (renders) keep one flat gallery.
+const gallery = tour.length ? tour.map((g) => ({ label: g.label[lang], items: g.items })) : [{ label: '', items: indexed }];
+const order = gallery.flatMap((g) => g.items.map((x) => x.i));
 const amenities = type.amenities.map((id) => AMENITIES[id]);
 const others = all.filter((l) => l.slug !== slug);
 const place = LOCATIONS[slug as keyof typeof LOCATIONS];
@@ -70,7 +75,7 @@ const breadcrumb = {
     <div class="mosaic" id="photos" data-count={shown.length}>
       {shown.map((p, i) => (
         <button type="button" class={`m${i}`} data-open-gallery={i} aria-label={`${t('l.photos')} ${i + 1}/${photos.length}: ${p.alt[lang]}`}>
-          <img src={i === 0 ? p.src : small(p.src)} width={i === 0 ? p.width : 640} height={i === 0 ? p.height : Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" />
+          <img style={p.focus && `object-position:${p.focus}`} src={i === 0 ? p.src : small(p.src)} width={i === 0 ? p.width : 640} height={i === 0 ? p.height : Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" />
         </button>
       ))}
       <button type="button" class="show-all" data-open-gallery="0"><Icon name="dots" /> {t('l.showAllPhotos')}</button>
@@ -78,7 +83,7 @@ const breadcrumb = {
     <div class="m-carousel">
       <div class="card-track" data-mtrack tabindex="0" role="group" aria-label={t('l.photos')}>
         {shown.map((p, i) => (
-          <div class="card-slide"><img src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" /></div>
+          <div class="card-slide"><img style={p.focus && `object-position:${p.focus}`} src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading={i === 0 ? 'eager' : 'lazy'} fetchpriority={i === 0 ? 'high' : 'auto'} decoding="async" /></div>
         ))}
       </div>
       <button type="button" class="open" data-open-gallery="0" aria-label={t('l.showAllPhotos')}></button>
@@ -124,6 +129,26 @@ const breadcrumb = {
           {residence.description.map((d) => <p>{d[lang]}</p>)}
         </section>
 
+        {tour.length > 0 && (
+          <section class="l-block" id="tour" aria-labelledby="tour-title">
+            <h2 id="tour-title">{t('l.tour')}</h2>
+            {tour.map((g) => (
+              <div class="tour-group">
+                <h3>{g.label[lang]} <span>{g.items.length}</span></h3>
+                <ul>
+                  {g.items.map(({ p, i }) => (
+                    <li>
+                      <button type="button" data-open-gallery={i} aria-label={p.alt[lang]}>
+                        <img src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading="lazy" decoding="async" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </section>
+        )}
+
         <section class="l-block" id="amenities">
           <h2>{t('l.offers')}</h2>
           <ul class="amen-grid">
@@ -140,14 +165,16 @@ const breadcrumb = {
             <p class="cal-sub">{t('l.categoriesNote')}</p>
             <div class="rt-grid">
               {residence.categories.map((c) => (
-                <article class="rt-card">
-                  <div class="rt-media">
-                    <div class="card-track" tabindex="0" role="group" aria-label={c.title[lang]}>
-                      {c.photos.map((p) => (
-                        <div class="card-slide"><img src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading="lazy" decoding="async" /></div>
-                      ))}
+                <article class={`rt-card${c.photos.length ? ' has-media' : ''}`}>
+                  {c.photos.length > 0 && (
+                    <div class="rt-media">
+                      <div class="card-track" tabindex="0" role="group" aria-label={c.title[lang]}>
+                        {c.photos.map((p) => (
+                          <div class="card-slide"><img style={p.focus && `object-position:${p.focus}`} src={small(p.src)} width={640} height={Math.round((640 * p.height) / p.width)} alt={p.alt[lang]} loading="lazy" decoding="async" /></div>
+                        ))}
+                      </div>
                     </div>
-                  </div>
+                  )}
                   <div class="rt-body">
                     <p class="rt-tags">
                       <span class={`rt-tag ${c.occupied ? 'is-busy' : 'is-open'}`}>{c.occupied ? t('l.catOccupied') : t('l.catOpen')}</span>
@@ -240,9 +267,14 @@ const breadcrumb = {
 
   <dialog class="sheet gallery" data-gallery aria-labelledby="gal-t">
     <div class="gal-top"><button type="button" class="icon-btn" data-close aria-label={t('l.closeGallery')}><Icon name="x" /></button><h2 id="gal-t" style="font-size:16px">{type.title[lang]} · {t('l.photos')}</h2><span style="width:40px"></span></div>
-    <div class="gal-list" tabindex="0" role="region" aria-label={t('l.photos')}>
-      {photos.map((p, i) => (
-        <figure data-gal-item={i}><img src={p.src} width={p.width} height={p.height} alt={p.alt[lang]} loading="lazy" decoding="async" /><figcaption>{i + 1} / {photos.length} · {p.alt[lang]}</figcaption></figure>
+    <div class={`gal-list${tour.length ? ' grouped' : ''}`} tabindex="0" role="region" aria-label={t('l.photos')}>
+      {gallery.map((g) => (
+        <>
+          {g.label && <h3 class="gal-group">{g.label}</h3>}
+          {g.items.map(({ p, i }) => (
+            <figure data-gal-item={i}><img src={p.src} width={p.width} height={p.height} alt={p.alt[lang]} loading="lazy" decoding="async" /><figcaption>{order.indexOf(i) + 1} / {photos.length} · {p.alt[lang]}</figcaption></figure>
+          ))}
+        </>
       ))}
     </div>
   </dialog>

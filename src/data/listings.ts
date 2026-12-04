@@ -10,7 +10,22 @@ export interface Photo {
   width: number;
   height: number;
   alt: L10n;
+  /** Room or area shown; drives the photo tour and the grouped gallery. */
+  group?: PhotoGroup;
+  /** CSS object-position when a portrait photo is cropped into a landscape frame. */
+  focus?: string;
 }
+
+export type PhotoGroup = 'room' | 'kitchen' | 'bathroom' | 'exterior' | 'parking';
+
+/** Order of the sections in the photo tour. */
+export const PHOTO_GROUPS: { id: PhotoGroup; label: L10n }[] = [
+  { id: 'room', label: { fr: 'Chambre', en: 'Bedroom' } },
+  { id: 'kitchen', label: { fr: 'Cuisine', en: 'Kitchen' } },
+  { id: 'bathroom', label: { fr: 'Salle d’eau', en: 'Bathroom' } },
+  { id: 'exterior', label: { fr: 'Extérieur', en: 'Exterior' } },
+  { id: 'parking', label: { fr: 'Parking', en: 'Parking' } },
+];
 
 export type AmenityId =
   | 'private-studio'
@@ -120,33 +135,43 @@ const photo = (file: string, width: number, height: number, fr: string, en: stri
   alt: { fr, en },
 });
 
-const room = (file: string, fr: string, en: string) => photo('rooms/' + file + '.webp', 1200, 900, fr, en);
-const classicPhotos: Photo[] = [
-  room('classic-1', 'Chambre Classic avec lit double', 'Classic room with a double bed'),
-  room('classic-2', 'Coin détente de la chambre Classic', 'Seating corner in the Classic room'),
-  room('classic-3', 'Salle d’eau de la chambre Classic', 'Bathroom of the Classic room'),
-];
-const comfortPhotos: Photo[] = [
-  room('comfort-1', 'Chambre Confort lumineuse', 'Bright Comfort room'),
-  room('comfort-2', 'Séjour de la chambre Confort', 'Living area of the Comfort room'),
-  room('comfort-3', 'Coin cuisine de la chambre Confort', 'Kitchenette of the Comfort room'),
-];
-const suitePhotos: Photo[] = [
-  room('suite-1', 'Suite avec salon séparé', 'Suite with a separate living room'),
-  room('suite-2', 'Chambre de la Suite', 'Bedroom of the Suite'),
-  room('suite-3', 'Salle de bain de la Suite', 'Bathroom of the Suite'),
-];
+const shot = (file: string, width: number, height: number, group: PhotoGroup, fr: string, en: string, focus?: string): Photo => ({
+  ...photo(file, width, height, fr, en),
+  group,
+  focus,
+});
+const inside = (name: string, group: PhotoGroup, fr: string, en: string, focus?: string) =>
+  shot('miague/' + name + '.webp', name === 'room-1' ? 1024 : 1200, name === 'room-1' ? 1536 : 1600, group, fr, en, focus);
 
+// Photographs of Résidence Miague supplied by the owner.
+const bedroom = {
+  bed: inside('room-1', 'room', 'Chambre avec lit double et porte-fenêtre', 'Bedroom with a double bed and French window', '50% 68%'),
+  window: inside('room-4', 'room', 'Chambre côté balcon, rideaux et climatisation', 'Bedroom towards the balcony, with curtains and air conditioning', '50% 60%'),
+  tv: inside('room-3', 'room', 'Télévision, meuble bas et miroir', 'Television, low cabinet and mirror', '50% 52%'),
+  bedside: inside('room-2', 'room', 'Tête de lit en bois et tablette de chevet', 'Wooden headboard and bedside shelf', '50% 55%'),
+};
+const kitchen = {
+  wide: inside('kitchen-1', 'kitchen', 'Cuisine équipée avec plaque à gaz et réfrigérateur', 'Equipped kitchen with gas hob and fridge', '50% 62%'),
+  hob: inside('kitchen-3', 'kitchen', 'Évier et plaque à gaz', 'Sink and gas hob', '50% 62%'),
+};
+const bathroom = {
+  basin: inside('bathroom-2', 'bathroom', 'Lavabo, toilettes et serviettes', 'Washbasin, toilet and towels', '50% 45%'),
+  shower: inside('bathroom-3', 'bathroom', 'Douche vitrée à effet pluie', 'Glass rain shower', '50% 42%'),
+  full: inside('bathroom-1', 'bathroom', 'Salle d’eau avec douche et toilettes', 'Bathroom with shower and toilet', '50% 62%'),
+};
+const outside = {
+  front: shot('miague-hero.webp', 1024, 1536, 'exterior', 'Façade de la Résidence Miague à Bonapriso', 'Facade of Résidence Miague in Bonapriso', '50% 40%'),
+  side: shot('miague-side.webp', 1024, 1536, 'exterior', 'Façade latérale avec balcons', 'Side facade with balconies', '50% 35%'),
+  entrance: shot('miague-detail.webp', 1024, 1536, 'exterior', 'Entrée couverte de la résidence', 'Covered entrance of the residence', '50% 60%'),
+  parking: shot('parking.webp', 1024, 1536, 'parking', 'Parking au rez-de-chaussée', 'Ground-floor parking', '50% 55%'),
+  access: shot('parking-2.webp', 1024, 1536, 'parking', 'Parking et accès intérieur', 'Parking and inside access', '50% 50%'),
+};
+
+// The first five make the cover mosaic and the card carousel; the photo tour regroups everything by area.
 const miaguePhotos: Photo[] = [
-  photo('miague-hero.webp', 1024, 1536, 'Façade de la Résidence Miague à Bonapriso', 'Facade of Résidence Miague in Bonapriso'),
-  classicPhotos[0],
-  comfortPhotos[0],
-  suitePhotos[0],
-  photo('miague-detail.webp', 1024, 1536, 'Entrée couverte de la résidence', 'Covered entrance of the residence'),
-  photo('miague-side.webp', 1024, 1536, 'Façade latérale avec balcons', 'Side facade with balconies'),
-  classicPhotos[1], comfortPhotos[1], suitePhotos[1],
-  photo('parking.webp', 1024, 1536, 'Parking au rez-de-chaussée', 'Ground-floor parking'),
-  photo('parking-2.webp', 1024, 1536, 'Parking et accès intérieur', 'Parking and inside access'),
+  bedroom.bed, kitchen.wide, bathroom.basin, bedroom.window, outside.front,
+  bedroom.tv, bedroom.bedside, kitchen.hob, bathroom.shower, bathroom.full,
+  outside.side, outside.entrance, outside.parking, outside.access,
 ];
 
 const ebenePhotos: Photo[] = [
@@ -211,7 +236,7 @@ export const RESIDENCES: Residence[] = [
         size: 75, bedrooms: 1, units: 1, stay: 'short', occupied: false, maxGuests: 2,
         bed: { fr: '1 lit double', en: '1 double bed' },
         amenities: ['ac', 'wifi', 'hotwater', 'tv', 'kitchen'],
-        photos: suitePhotos,
+        photos: [bedroom.bed, kitchen.wide, bathroom.basin, bedroom.window],
       },
       {
         id: 'two-bed',
@@ -219,7 +244,7 @@ export const RESIDENCES: Residence[] = [
         text: { fr: 'Deux appartements de 2 chambres en long séjour, actuellement occupés.', en: 'Two 2-bedroom apartments for long stays, currently occupied.' },
         size: 100, bedrooms: 2, units: 2, stay: 'long', occupied: true,
         amenities: [],
-        photos: comfortPhotos,
+        photos: [],
       },
       {
         id: 'three-bed',
@@ -227,7 +252,7 @@ export const RESIDENCES: Residence[] = [
         text: { fr: 'Deux appartements de 3 chambres en long séjour, actuellement occupés.', en: 'Two 3-bedroom apartments for long stays, currently occupied.' },
         size: 150, bedrooms: 3, units: 2, stay: 'long', occupied: true,
         amenities: [],
-        photos: [suitePhotos[1], suitePhotos[2]],
+        photos: [],
       },
       {
         id: 'penthouse',
@@ -235,7 +260,7 @@ export const RESIDENCES: Residence[] = [
         text: { fr: 'Le penthouse de la résidence, en long séjour, actuellement occupé.', en: 'The residence penthouse, for long stays, currently occupied.' },
         size: 250, bedrooms: 4, units: 1, stay: 'long', occupied: true,
         amenities: [],
-        photos: [miaguePhotos[5], classicPhotos[1]],
+        photos: [],
       },
     ],
   },

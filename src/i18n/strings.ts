@@ -149,6 +149,7 @@ export const S = {
   'l.managedBy': p('Géré par SCI Blue Ocean', 'Managed by SCI Blue Ocean'),
   'l.managedByText': p('Une équipe locale à Bonapriso, Douala.', 'A local team in Bonapriso, Douala.'),
   'l.aboutPlace': p('À propos de ce logement', 'About this place'),
+  'l.tour': p('Visite en photos', 'Photo tour'),
   'l.categories': p('Les appartements', 'The apartments'),
   'l.categoriesNote': p('Les 6 appartements de la résidence. Seul l’appartement 1 chambre reçoit des demandes pour le moment.', 'The residence’s 6 apartments. Only the 1-bedroom apartment takes requests for now.'),
   'l.catSize': p('{n} m²', '{n} m²'),

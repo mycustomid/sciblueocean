@@ -619,7 +619,23 @@ body.has-mbar { padding-bottom: 84px; }
 
 /* Room types on the listing page */
 .rt-grid { display: grid; gap: 20px; grid-template-columns: 1fr; margin-top: 20px; }
-@media (min-width: 720px) { .rt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 720px) {
+  .rt-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rt-card.has-media { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; }
+  .rt-card.has-media .rt-media { aspect-ratio: auto; min-height: 380px; }
+  .rt-card.has-media .rt-body { align-content: center; }
+}
+.tour-group { margin-top: 22px; }
+.tour-group h3 { font-size: 16px; margin: 0 0 10px; display: flex; align-items: baseline; gap: 8px; }
+.tour-group h3 span { font-size: 13px; font-weight: 500; color: var(--color-muted); }
+.tour-group ul { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+@media (min-width: 640px) { .tour-group ul { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.tour-group button { display: block; width: 100%; aspect-ratio: 3 / 4; border: 0; padding: 0; border-radius: 12px; overflow: hidden; background: var(--color-soft); cursor: zoom-in; }
+.tour-group img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 400ms var(--ease-out), filter 200ms; }
+@media (hover: hover) { .tour-group button:hover img { transform: scale(1.04); filter: brightness(.94); } }
+.gal-group { font-size: 20px; margin: 18px 0 0; grid-column: 1 / -1; }
+/* Portrait phone photos: two per row on wide screens so a whole photo fits the viewport. */
+@media (min-width: 720px) { .gal-list.grouped { grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; align-items: start; max-width: 960px; } }
 .rt-card { border: 1px solid #e4e1db; border-radius: 18px; overflow: hidden; background: #fff; display: flex; flex-direction: column; }
 .rt-media { aspect-ratio: 4 / 3; background: #ece9e2; position: relative; overflow: hidden; }
 .rt-media .card-track { position: absolute; inset: 0; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
