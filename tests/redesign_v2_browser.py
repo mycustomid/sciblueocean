@@ -189,7 +189,7 @@ def listing_ux(browser, watch, problems):
     pg = browser.new_page(viewport={'width': 1440, 'height': 900})
     watch(pg)
     pg.goto(BASE + path, wait_until='networkidle')
-    check('section nav under the gallery: Photos, Amenities, Location (Reviews only with data)', pg.eval_on_selector_all('[data-sections-nav] li:not([hidden]) a', 'a=>a.map(x=>x.textContent)') == ['Photos', 'Amenities', 'Location'])
+    check('section nav under the gallery: Photos, Amenities, Reviews, Location', pg.eval_on_selector_all('[data-sections-nav] li:not([hidden]) a', 'a=>a.map(x=>x.textContent)') == ['Photos', 'Amenities', 'Reviews', 'Location'])
     pg.evaluate("document.querySelector('#amenities').scrollIntoView({block:'start'})")
     pg.wait_for_timeout(400)
     nav, hdr = rect(pg, '[data-sections-nav]'), rect(pg, '.hdr')
@@ -200,13 +200,16 @@ def listing_ux(browser, watch, problems):
     check('clicking Location lands below the sticky nav (heading visible)', loc['t'] >= nav['b'] - 1 and loc['b'] < 900, f'{nav} {loc}')
     pg.close()
 
-    # ---- 5. reviews: hidden without data, visible with the sample stub
-    for lang, root in (('en', '/experience/en/'), ('fr', '/experience/')):
+    # ---- 5. reviews: saved Google listing copy without a live service, live data (sample stub) replaces it
+    for lang, root, title, day in (('en', '/experience/en/', '1 Google review', '4 December 2026'), ('fr', '/experience/', '1 avis Google', '4 décembre 2026')):
         pg = browser.new_page(viewport={'width': 1440, 'height': 900})
         watch(pg)
         pg.goto(BASE + root + 'stays/miague/', wait_until='networkidle')
         pg.wait_for_timeout(300)
-        check(f'[{lang}] reviews block, ribbon, rating line and nav entry are all hidden when {{configured:false}}', not pg.is_visible('#reviews') and pg.locator('[data-rate]:visible').count() == 0 and pg.locator('[data-nav-reviews]:visible').count() == 0 and not pg.is_visible('[data-rv-ribbon]'))
+        check(f'[{lang}] saved review shown when {{configured:false}}: one real card, count, read date, no sample ribbon', pg.is_visible('#reviews') and pg.locator('.rv-card').count() == 1 and title in pg.inner_text('[data-rv-title]') and day in pg.inner_text('[data-rv-sub]') and 'Elodie Epee' in pg.inner_text('.rv-card') and pg.get_attribute('.rv-text', 'lang') == 'fr' and not pg.is_visible('[data-rv-ribbon]') and pg.get_attribute('[data-rv-all]', 'href') == 'https://maps.app.goo.gl/L5MqQB1DoDzLbaDCA', pg.inner_text('#reviews'))
+        pg.goto(BASE + root + 'stays/amara/', wait_until='networkidle')
+        pg.wait_for_timeout(300)
+        check(f'[{lang}] residence without reviews keeps block, rating line and nav entry hidden', not pg.is_visible('#reviews') and pg.locator('[data-rate]:visible').count() == 0 and pg.locator('[data-nav-reviews]:visible').count() == 0)
         pg.close()
     sample_page = None
     for width, height, tag in ((1440, 900, '1440'), (390, 844, '390')):

@@ -3,11 +3,14 @@
 // GET /api/booking/public/google-reviews and reveals it only when the service returns real data.
 import { makeT } from '../i18n/strings';
 import type { Lang } from '../data/listings';
+import { REVIEWS_SNAPSHOT } from '../data/reviews-snapshot';
 interface Props { slug: string; lang: Lang }
 const { slug, lang } = Astro.props;
 const t = makeT(lang);
+const saved = REVIEWS_SNAPSHOT[slug as keyof typeof REVIEWS_SNAPSHOT];
+const snapshot = saved && JSON.stringify({ ...saved, configured: true, note: t('rv.snapshot', { date: saved.readOn[lang] }) });
 ---
-<section class="l-block reviews" id="reviews" data-reviews data-property={slug} aria-labelledby="reviews-h" hidden>
+<section class="l-block reviews" id="reviews" data-reviews data-property={slug} data-snapshot={snapshot} aria-labelledby="reviews-h" hidden>
   <div class="rv-ribbon" data-rv-ribbon role="note" hidden>{t('rv.sample')}</div>
   <h2 id="reviews-h" data-rv-title></h2>
   <p class="rv-sub" data-rv-sub>{t('rv.subtitle')}</p>

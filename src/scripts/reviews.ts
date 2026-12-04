@@ -10,6 +10,8 @@ interface GoogleReviews {
   maps_url?: string;
   reviews?: GoogleReview[];
   attribution?: string;
+  /** Set only on the saved copy of the listing: says when it was read. */
+  note?: string;
   /** Only the local preview stub ever sets this. */
   sample?: boolean;
 }
@@ -58,6 +60,10 @@ export async function initReviews() {
     const res = await fetch('/api/booking/public/google-reviews?property=' + encodeURIComponent(box.dataset.property || 'miague'), { headers: { Accept: 'application/json' }, credentials: 'omit' });
     data = res.ok ? await res.json() : null;
   } catch { data = null; }
+  // Live service not configured (or down): fall back to the reviews saved from the public listing, if any.
+  if (!data || data.configured !== true) {
+    try { data = box.dataset.snapshot ? (JSON.parse(box.dataset.snapshot) as GoogleReviews) : null; } catch { data = null; }
+  }
   if (!data || data.configured !== true) return;
   const reviews = (Array.isArray(data.reviews) ? data.reviews : []).filter((r) => r && typeof r.text === 'string' && r.text.trim()).slice(0, 5);
   const rating = typeof data.rating === 'number' && data.rating >= 1 && data.rating <= 5 ? data.rating : null;
@@ -74,6 +80,7 @@ export async function initReviews() {
   const maps = https(data.maps_url);
   all.hidden = !maps;
   if (maps) all.href = maps;
+  if (data.note) $('[data-rv-sub]', box)!.textContent = data.note;
   $('[data-rv-ribbon]', box)!.hidden = data.sample !== true;
   box.hidden = false;
   wireClamps(box);

@@ -205,6 +205,7 @@ export const S = {
   'rv.compact1': p('1 avis', '1 review'),
   'rv.rating': p('Note moyenne {r} sur 5 d’après Google', 'Average rating {r} out of 5 on Google'),
   'rv.subtitle': p('Une sélection des avis les plus pertinents, choisie par Google. Tous les avis ne sont pas affichés ici.', 'A selection of the most relevant reviews, chosen by Google. Not every review is shown here.'),
+  'rv.snapshot': p('Relevé sur la fiche Google de la résidence le {date}.', 'Taken from the residence’s Google listing on {date}.'),
   'rv.showAll': p('Afficher tous les avis sur Google', 'Show all reviews on Google'),
   'rv.attribution': p('Avis provenant de Google', 'Reviews from Google'),
   'rv.stars': p('{n} étoiles sur 5', '{n} out of 5 stars'),
