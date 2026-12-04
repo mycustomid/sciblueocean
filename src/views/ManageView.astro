@@ -1,6 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import Journey from '../components/Journey.astro';
 import { L } from '../i18n/strings';
 import type { Lang } from '../data/listings';
 const { lang } = Astro.props as { lang: Lang };
@@ -8,8 +10,9 @@ const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
 const base = L(lang);
 ---
 <Base lang={lang} route="manage/" legacy noindex page="manage" title={tx('Mes réservations · SCI Blue Ocean', 'My bookings · SCI Blue Ocean')} description={tx('Retrouvez votre demande avec sa référence et votre e-mail. Aucun compte client n’est nécessaire.', 'Find your request with its reference and your email. No guest account is required.')}>
-  <PageHead eyebrow={tx('SUIVI · RÉSERVATIONS', 'BOOKING · TRACKING')} h1={tx('Votre réservation, à portée de main.', 'Your bookings, at your fingertips.')} lead={tx('Consultez votre demande avec sa référence et l’adresse e-mail utilisée lors de l’envoi. Aucun compte client n’est nécessaire.', 'Find your request using its reference and the email you provided. No guest account is required.')} />
+  <PageHead icon="calendar" eyebrow={tx('SUIVI · RÉSERVATIONS', 'BOOKING · TRACKING')} h1={tx('Votre réservation, à portée de main.', 'Your bookings, at your fingertips.')} lead={tx('Consultez votre demande avec sa référence et l’adresse e-mail utilisée lors de l’envoi. Aucun compte client n’est nécessaire.', 'Find your request using its reference and the email you provided. No guest account is required.')} />
   <div class="wrap-narrow pg-body">
+    <Journey lang={lang} step={3} />
     <form class="panel" data-booking-lookup>
       <h2>{tx('Rechercher ma demande', 'Find my request')}</h2>
       <div class="form-grid">
@@ -20,6 +23,6 @@ const base = L(lang);
       <div class="result" data-form-result role="status" aria-live="polite"></div>
     </form>
     <p>{tx('Conservez votre référence et utilisez le même e-mail pour retrouver votre demande.', 'Keep your reference and use the same email to find your request.')}</p>
-    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-line" href={base + 'payment/'}>{tx('Suivi du paiement', 'Payment tracking')}</a><a class="btn btn-line" href={base + 'contact/'}>{tx('Nous contacter', 'Get in touch')}</a></div>
+    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-line" href={base + 'payment/'}><Icon name="wallet" /> {tx('Suivi du paiement', 'Payment tracking')}</a><a class="btn btn-line" href={base + 'contact/'}><Icon name="message" /> {tx('Nous contacter', 'Get in touch')}</a></div>
   </div>
 </Base>

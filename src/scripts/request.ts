@@ -93,6 +93,8 @@ export function initRequest() {
         <button type="button" class="btn btn-line" data-copy="${esc(answer.reference)}">${t('r.copy')}</button>
         <button type="button" class="btn btn-line" onclick="window.print()">${t('r.print')}</button></div>`;
       form.hidden = true;
+      $('[data-rq-trip]')!.hidden = true;
+      $$('[data-journey] li').forEach((li, i) => { li.classList.toggle('done', i < 2); li.classList.toggle('now', i === 2); if (i === 2) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
       done.scrollIntoView({ behavior: 'smooth', block: 'center' });
       done.querySelector<HTMLElement>('h2')?.setAttribute('tabindex', '-1');
       done.querySelector<HTMLElement>('h2')?.focus();

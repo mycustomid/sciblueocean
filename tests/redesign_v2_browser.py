@@ -471,6 +471,34 @@ try:
         check('home and journal: no horizontal scroll at 360 px', not over, str(over))
         pg.close()
 
+        # icon navigation and booking journey
+        pg = browser.new_page(viewport={'width': 1280, 'height': 900}); watch(pg)
+        pg.goto(BASE + '/experience/', wait_until='networkidle')
+        check('home desktop: 4 icon tabs, every category has an icon, no phone tab bar', pg.locator('.hdr-tabs a .icon').count() == 4 and pg.is_visible('.hdr-tabs') and pg.locator('.cats .chip .icon').count() == pg.locator('.cats .chip').count() and not pg.is_visible('.tabbar'))
+        pg.evaluate('scrollTo({top: 400, behavior: "instant"})'); pg.wait_for_timeout(300)
+        check('home desktop: header tabs leave once the pill is docked', float(pg.evaluate("getComputedStyle(document.querySelector('.hdr-tabs')).opacity")) <= 0.01 or pg.evaluate("getComputedStyle(document.querySelector('.hdr-tabs')).visibility") == 'hidden')
+        pg.close()
+        pg = browser.new_page(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True); watch(pg)
+        pg.goto(BASE + '/experience/', wait_until='networkidle')
+        check('phone: tab bar with 5 destinations', pg.is_visible('.tabbar') and pg.locator('.tabbar a .icon').count() == 5)
+        pg.goto(BASE + '/experience/?saved=1', wait_until='networkidle')
+        check('phone: favourites tab opens the saved filter', pg.get_attribute('[data-chip=saved]', 'aria-pressed') == 'true' and pg.get_attribute('[data-tab=saved]', 'aria-current') == 'page')
+        hidden = []
+        for path in ('/experience/stays/miague/', f'/experience/booking/?property=miague&checkin={A}&checkout={B}&guests=2', '/experience/booking/monthly/'):
+            pg.goto(BASE + path, wait_until='networkidle')
+            hidden.append(pg.locator('.tabbar').count())
+        check('phone: no tab bar on the listing and booking pages', hidden == [0, 0, 0], str(hidden))
+        steps = []
+        for path in (f'/experience/booking/?property=miague&checkin={A}&checkout={B}&guests=2', '/experience/manage/', '/experience/payment/'):
+            pg.goto(BASE + path, wait_until='networkidle')
+            steps.append(pg.inner_text('[data-journey] [aria-current=step]').strip())
+        check('booking journey marks request, confirmation, payment', steps == ['Demande', 'Confirmation', 'Paiement'], str(steps))
+        pg.goto(BASE + '/experience/booking/monthly/?property=amara', wait_until='networkidle'); pg.wait_for_timeout(600)
+        names = pg.inner_text('[data-mo-name]')
+        chosen = pg.eval_on_selector('[data-monthly-booking] [name=property]', 'e => e.options[e.selectedIndex].text')
+        check('monthly summary names the residence chosen in the form', chosen in names, f'{chosen} / {names}')
+        pg.close()
+
         # 9. scroll regression: the home header used to change height at scrollY = 24, which pushed the scroll position back
         #    and made the page impossible to scroll past the top (collapse / expand loop). Wheel in 8 px steps must be monotonic,
         #    the header height must stay constant, and the pill must be docked after 52 px.

@@ -1,8 +1,10 @@
 ---
-interface Props { eyebrow: string; h1: string; lead?: string }
-const { eyebrow, h1, lead } = Astro.props;
+import Icon from './Icon.astro';
+interface Props { eyebrow: string; h1: string; lead?: string; icon?: string }
+const { eyebrow, h1, lead, icon } = Astro.props;
 ---
 <header class="wrap-narrow pg-head">
+  {icon && <span class="pg-ico"><Icon name={icon} /></span>}
   <span class="eyebrow">{eyebrow}</span>
   <h1>{h1}</h1>
   {lead && <p>{lead}</p>}

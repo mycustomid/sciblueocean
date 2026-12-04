@@ -10,6 +10,7 @@ import { makeT, L } from '../i18n/strings';
 interface Props { lang: Lang; variant?: 'home' | 'stays' }
 const { lang, variant = 'home' } = Astro.props;
 const t = makeT(lang);
+const RES_ICON: Record<string, string> = { miague: 'building', ebene: 'tree', amara: 'sparkle' };
 const base = L(lang);
 const listings = listingsFrom(await loadResidences());
 const home = variant === 'home';
@@ -36,11 +37,11 @@ const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'SCI 
 <Base lang={lang} route={home ? '' : 'stays/'} title={title} description={description} page={home ? 'home' : 'stays'} home={home} jsonld={home ? [org, site] : [org]}>
   <div class="chips-bar">
     <div class="wrap">
-      <div class="chips" role="group" aria-label={t('chip.row')}>
-        <button type="button" class="chip" data-chip="all" aria-pressed="true"><Icon name="home" /> {t('chip.all')}</button>
-        <button type="button" class="chip" data-chip="nightly" aria-pressed="false"><Icon name="clock" /> {t('chip.nightly')}</button>
+      <div class="chips cats" role="group" aria-label={t('chip.row')}>
+        <button type="button" class="chip" data-chip="all" aria-pressed="true"><Icon name="grid" /> {t('chip.all')}</button>
+        <button type="button" class="chip" data-chip="nightly" aria-pressed="false"><Icon name="bed" /> {t('chip.nightly')}</button>
         <button type="button" class="chip" data-chip="monthly" aria-pressed="false"><Icon name="calendar" /> {t('chip.monthly')}</button>
-        {listings.map((l) => <button type="button" class="chip" data-chip={'res:' + l.slug} aria-pressed="false">{l.residence.name}</button>)}
+        {listings.map((l) => <button type="button" class="chip" data-chip={'res:' + l.slug} aria-pressed="false"><Icon name={RES_ICON[l.slug] ?? 'building'} /> {l.residence.name}</button>)}
         <button type="button" class="chip" data-chip="saved" aria-pressed="false"><Icon name="heart" /> {t('chip.saved')}</button>
       </div>
     </div>

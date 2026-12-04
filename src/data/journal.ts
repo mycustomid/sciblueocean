@@ -14,6 +14,8 @@ export type ArticleBlock =
   | { t: 'photos'; items: Photo[] };
 
 export type Topic = 'preparer' | 'sante' | 'reserver' | 'decouvrir';
+export const TOPIC_ICON: Record<Topic, string> = { preparer: 'suitcase', sante: 'pulse', reserver: 'shield', decouvrir: 'compass' };
+
 export const TOPICS: { id: Topic; label: L }[] = [
   { id: 'preparer', label: p('Préparer son voyage', 'Plan your trip') },
   { id: 'sante', label: p('Santé', 'Health') },

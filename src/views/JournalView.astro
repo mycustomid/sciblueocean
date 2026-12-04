@@ -1,7 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import Pic from '../components/Pic.astro';
-import { ARTICLES, TOPICS, articleRoute } from '../data/journal';
+import Icon from '../components/Icon.astro';
+import { ARTICLES, TOPICS, TOPIC_ICON, articleRoute } from '../data/journal';
 import type { Lang } from '../data/listings';
 import { makeT, L } from '../i18n/strings';
 
@@ -16,19 +17,20 @@ const description = x('Préparer son arrivée à Douala : formalités, saisons, 
 <Base lang={lang} route="journal/" title={title} description={description} page="info:journal/">
   <div class="wrap jr">
     <header class="jr-head">
+      <span class="pg-ico"><Icon name="book" /></span>
       <p class="hx-kicker">{t('nav.journal')}</p>
       <h1>{x('Apprendre Douala avant d’arriver.', 'Get to know Douala before you land.')}</h1>
       <p>{x('Des articles courts pour préparer le voyage, rester en bonne santé, réserver prudemment et découvrir la table camerounaise.', 'Short reads to plan the trip, stay healthy, book carefully and discover Cameroonian food.')}</p>
     </header>
-    <div class="chips jr-chips" role="group" aria-label={x('Filtrer les articles', 'Filter articles')}>
-      <button type="button" class="chip" data-topic="" aria-pressed="true">{t('chip.all')}</button>
-      {TOPICS.map((k) => <button type="button" class="chip" data-topic={k.id} aria-pressed="false">{k.label[lang]}</button>)}
+    <div class="chips cats jr-chips" role="group" aria-label={x('Filtrer les articles', 'Filter articles')}>
+      <button type="button" class="chip" data-topic="" aria-pressed="true"><Icon name="grid" /> {t('chip.all')}</button>
+      {TOPICS.map((k) => <button type="button" class="chip" data-topic={k.id} aria-pressed="false"><Icon name={TOPIC_ICON[k.id]} /> {k.label[lang]}</button>)}
     </div>
     <ul class="jr-grid" data-jr>
       {ARTICLES.map((a, i) => (
         <li data-t={a.topic}><a href={base + articleRoute(a)}>
           <figure><Pic photo={a.cover} lang={lang} sizes={i === 0 ? '(min-width:900px) 60vw, 92vw' : '(min-width:900px) 30vw, 92vw'} alt="" eager={i === 0} /></figure>
-          <p class="hx-kicker">{a.kicker[lang]} · {a.minutes} min</p>
+          <p class="hx-kicker"><Icon name={TOPIC_ICON[a.topic]} /> {a.kicker[lang]} · {a.minutes} min</p>
           <h2>{a.title[lang]}</h2>
           <p>{a.excerpt[lang]}</p>
         </a></li>

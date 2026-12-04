@@ -38,6 +38,8 @@ export function initHeaderMotion(hdr: HTMLElement) {
     lastP = p;
     hdr.style.setProperty('--p', p.toFixed(4));
     hdr.style.setProperty('--q', smoothstep(p).toFixed(4));
+    // the icon tabs fade out with --q; once faded they must not catch clicks or focus
+    hdr.classList.toggle('is-docked', p > 0.45);
   };
   const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(paint); } };
 

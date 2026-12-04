@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
+import Journey from '../components/Journey.astro';
 import { L, makeT } from '../i18n/strings';
 import { small } from '../data/photo';
 import { RESIDENCES, type Lang } from '../data/listings';
@@ -13,10 +14,13 @@ const photo = monthly[0].photos[0];
 ---
 <Base lang={lang} route="booking/monthly/" legacy noindex page="booking-monthly" title={tx('Demande de séjour mensuel · Ebène & Amara · SCI Blue Ocean', 'Monthly stay request · Ebène & Amara · SCI Blue Ocean')} description={tx('Réservez au mois à Ebène ou Amara et payez en ligne après confirmation par notre équipe.', 'Book by the month at Ebène or Amara and pay online once our team confirms.')}>
   <div class="wrap-narrow">
+    <header class="rq-head">
+      <h1><a class="rq-back" href={base + 'monthly/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.monthly.title')}</h1>
+      <p>{tx('Choisissez la résidence, la date d’arrivée et la durée. Après confirmation par notre équipe, vous réglez par MTN MoMo, Orange Money ou carte bancaire.', 'Choose the residence, your arrival date and the length of stay. Once our team confirms, you pay with MTN MoMo, Orange Money or bank card.')}</p>
+      <Journey lang={lang} step={2} />
+    </header>
     <div class="rq">
       <div>
-        <h1><a class="rq-back" href={base + 'monthly/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.monthly.title')}</h1>
-        <p>{tx('Choisissez la résidence, la date d’arrivée et la durée. Après confirmation par notre équipe, vous réglez par MTN MoMo, Orange Money ou carte bancaire.', 'Choose the residence, your arrival date and the length of stay. Once our team confirms, you pay with MTN MoMo, Orange Money or bank card.')}</p>
         <form data-monthly-booking>
           <section class="rq-step">
             <h2><b>1</b>{t('r.step1')}</h2>
@@ -48,8 +52,8 @@ const photo = monthly[0].photos[0];
       </div>
       <aside class="rq-sum" aria-label={t('r.summary')}>
         <div class="rq-sum-top">
-          <img src={small(photo.src)} width="110" height="100" alt={photo.alt[lang]} loading="eager" decoding="async" />
-          <div><strong>{tx('Séjour mensuel à Bonapriso', 'Monthly stay in Bonapriso')}</strong><small>{tx('Résidence Ebène ou Amara · rendus architecturaux', 'Résidence Ebène or Amara · architectural renders')}</small></div>
+          <img data-mo-img src={small(photo.src)} width="110" height="100" alt={photo.alt[lang]} loading="eager" decoding="async" />
+          <div><strong>{tx('Séjour mensuel à Bonapriso', 'Monthly stay in Bonapriso')}</strong><small data-mo-name>{monthly[0].name} · {tx('rendus architecturaux', 'architectural renders')}</small></div>
         </div>
         <hr />
         <h3>{t('r.priceDetails')}</h3>
@@ -58,4 +62,21 @@ const photo = monthly[0].photos[0];
       </aside>
     </div>
   </div>
+  <script type="application/json" id="mo-res" set:html={JSON.stringify(Object.fromEntries(monthly.map((r) => [r.slug, { src: small(r.photos[0].src), alt: r.photos[0].alt[lang], name: r.name + ' · ' + tx('rendus architecturaux', 'architectural renders') }])))} />
+  <script>
+    // The summary follows the residence chosen in the form (the form itself is driven by /operations/site.js).
+    const map = JSON.parse(document.getElementById('mo-res')!.textContent!) as Record<string, { src: string; alt: string; name: string }>;
+    const select = document.querySelector<HTMLSelectElement>('[data-monthly-booking] [name=property]')!;
+    const paint = () => {
+      const r = map[select.value];
+      if (!r) return;
+      const img = document.querySelector<HTMLImageElement>('[data-mo-img]')!;
+      img.src = r.src; img.alt = r.alt;
+      document.querySelector('[data-mo-name]')!.textContent = r.name;
+    };
+    select.addEventListener('change', paint);
+    addEventListener('load', paint);
+    const wanted = new URLSearchParams(location.search).get('property');
+    if (wanted && [...select.options].some((o) => o.value === wanted)) { select.value = wanted; paint(); }
+  </script>
 </Base>

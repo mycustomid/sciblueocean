@@ -9,6 +9,12 @@ const t = makeT(lang);
 const base = L(lang);
 const other: Lang = lang === 'fr' ? 'en' : 'fr';
 const at = (l: Lang) => L(l) + route;
+const tabs = [
+  { href: '', icon: 'home', label: t('nav.home') },
+  { href: 'monthly/', icon: 'building', label: t('nav.monthly') },
+  { href: 'bonapriso/', icon: 'pin', label: t('nav.bonapriso') },
+  { href: 'journal/', icon: 'book', label: t('nav.journal') },
+];
 ---
 <header class:list={['hdr', home && 'hdr--home']}>
   <div class="wrap hdr-in">
@@ -17,6 +23,11 @@ const at = (l: Lang) => L(l) + route;
       <b>BLUE OCEAN<small>{t('brand.tag')}</small></b>
     </a>
     <SearchPill lang={lang} variant={home ? 'large' : 'compact'} />
+    {home && (
+      <nav class="hdr-tabs" aria-label={t('nav.main')}>
+        {tabs.map((x) => <a href={base + x.href} aria-current={x.href === route ? 'page' : undefined}><Icon name={x.icon} /><span>{x.label}</span></a>)}
+      </nav>
+    )}
     <div class="actions">
       <a class="act-link" href={base + 'manage/'}>{t('nav.bookings')}</a>
       <div class="rel">
@@ -36,13 +47,15 @@ const at = (l: Lang) => L(l) + route;
         <nav class="pop" id="menu-pop" hidden aria-label={t('nav.menu')}>
           <a class="strong" href={base + 'manage/'}><Icon name="calendar" /> {t('nav.bookings')}</a>
           <a href={base + 'stays/'}><Icon name="home" /> {t('nav.stays')}</a>
-          <a href={base + 'monthly/'}><Icon name="calendar" /> {t('nav.monthly')}</a>
+          <a href={base + 'monthly/'}><Icon name="building" /> {t('nav.monthly')}</a>
+          <a href={base + 'bonapriso/'}><Icon name="pin" /> {t('nav.bonapriso')}</a>
+          <a href={base + 'journal/'}><Icon name="book" /> {t('nav.journal')}</a>
           <a href={base + 'our-story/'}><Icon name="sparkle" /> {t('nav.story')}</a>
           <a href={base + 'faq/'}><Icon name="info" /> {t('nav.faq')}</a>
           <a href={base + 'app/'}><Icon name="phone" /> {t('nav.app')}</a>
           <hr />
-          <a href={base + 'contact/'}><Icon name="send" /> {t('nav.contact')}</a>
-          <a href="/studio/"><Icon name="user" /> {t('nav.staff')}</a>
+          <a href={base + 'contact/'}><Icon name="message" /> {t('nav.contact')}</a>
+          <a href="/studio/"><Icon name="lock" /> {t('nav.staff')}</a>
         </nav>
       </div>
     </div>

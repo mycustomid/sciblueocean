@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import type { Lang } from '../data/listings';
 import { makeT, L } from '../i18n/strings';
 interface Props { lang: Lang }
@@ -31,9 +32,9 @@ const b = L(lang);
     </div>
     <div>
       <h3>{t('f.contact')}</h3>
-      <span>Bonapriso, Douala<br />Cameroon</span>
-      <a href={b + 'contact/'}>{t('nav.contact')}</a>
-      <a href="https://www.google.com/maps/search/?api=1&query=Bonapriso+Douala+Cameroon" target="_blank" rel="noopener noreferrer">{t('f.maps')}</a>
+      <span class="ftr-line"><Icon name="pin" /><span>Bonapriso, Douala<br />Cameroon</span></span>
+      <a class="ftr-line" href={b + 'contact/'}><Icon name="message" />{t('nav.contact')}</a>
+      <a href="https://www.google.com/maps/search/?api=1&query=Bonapriso+Douala+Cameroon" target="_blank" rel="noopener noreferrer" class="ftr-line"><Icon name="map" />{t('f.maps')}</a>
     </div>
   </div>
   <div class="wrap ftr-base">

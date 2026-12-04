@@ -1,13 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import Journey from '../components/Journey.astro';
 import type { Lang } from '../data/listings';
 const { lang } = Astro.props as { lang: Lang };
 const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
 ---
 <Base lang={lang} route="payment/" legacy noindex page="payment" title={tx('Suivi du paiement · SCI Blue Ocean', 'Payment tracking · SCI Blue Ocean')} description={tx('Réglez votre séjour en ligne après confirmation de la réservation.', 'Pay for your stay online once the reservation is confirmed.')}>
-  <PageHead eyebrow="PAIEMENT · XAF" h1={tx('Un règlement en confiance.', 'Pay with confidence.')} lead={tx('Le paiement n’est proposé qu’après confirmation de la réservation et vérification du montant.', 'Payment opens only after staff confirm your reservation and verify the final amount.')} />
+  <PageHead icon="wallet" eyebrow="PAIEMENT · XAF" h1={tx('Un règlement en confiance.', 'Pay with confidence.')} lead={tx('Le paiement n’est proposé qu’après confirmation de la réservation et vérification du montant.', 'Payment opens only after staff confirm your reservation and verify the final amount.')} />
   <div class="wrap-narrow pg-body" style="max-width:1000px">
+    <Journey lang={lang} step={4} />
     <div class="two-col" style="align-items:start">
       <form class="panel" data-payment-lookup>
         <h2>{tx('Suivi sécurisé', 'Secure payment tracking')}</h2>
@@ -21,6 +24,11 @@ const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
       <aside class="panel">
         <h3>{tx('Comment ça marche', 'How it works')}</h3>
         <span class="pay-chip" data-gateway-status>…</span>
+        <ul class="pay-ways">
+          <li><Icon name="phone" /> MTN MoMo · Orange Money</li>
+          <li><Icon name="card" /> {tx('Carte bancaire', 'Bank card')}</li>
+          <li><Icon name="lock" /> {tx('Page sécurisée NOKASH', 'Secure NOKASH page')}</li>
+        </ul>
         <p>{tx('Une fois votre réservation confirmée par notre équipe, réglez par MTN MoMo ou Orange Money (vous validez la demande sur votre téléphone) ou, lorsqu’elle est proposée, par carte bancaire sur la page sécurisée NOKASH.', 'Once our team confirms your reservation, pay with MTN MoMo or Orange Money (you approve the request on your phone) or, when offered, by bank card on the secure NOKASH page.')}</p>
         <p style="font-size:14px">{tx('Si un paiement est en attente, vérifiez son statut avant de réessayer. Le retour navigateur ne prouve pas le règlement.', 'For pending payments, check the status before trying again. A browser redirect does not prove that payment cleared.')}</p>
         <small>{tx('Paiements Mobile Money et carte opérés par NOKASH. Seul le serveur confirme le règlement.', 'Mobile Money and card payments are processed by NOKASH. Only our server confirms payment.')}</small>

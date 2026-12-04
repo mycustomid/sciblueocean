@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
 import { QR_PATH, QR_VIEWBOX } from '../data/qr-path';
 import { L } from '../i18n/strings';
 import type { Lang } from '../data/listings';
@@ -8,12 +9,12 @@ const { lang } = Astro.props as { lang: Lang };
 const tx = (a: string, b: string) => (lang === 'fr' ? a : b);
 ---
 <Base lang={lang} route="app/" noindex page="app" title={tx('Application · Blue Ocean dans votre poche', 'App · Blue Ocean in your pocket')} description={tx('Ajoutez Blue Ocean à votre écran d’accueil : réservez, payez et suivez votre séjour.', 'Add Blue Ocean to your home screen: book, pay and follow your stay.')}>
-  <PageHead eyebrow={tx('APPLICATION', 'APP')} h1={tx('Blue Ocean, dans votre poche.', 'Blue Ocean, in your pocket.')} lead={tx('Réservez, payez et suivez votre séjour depuis votre téléphone. Aucune boutique d’applications : ouvrez le site, puis ajoutez-le à votre écran d’accueil.', 'Book, pay and follow your stay from your phone. No app store needed: open the website, then add it to your home screen.')} />
+  <PageHead icon="phone" eyebrow={tx('APPLICATION', 'APP')} h1={tx('Blue Ocean, dans votre poche.', 'Blue Ocean, in your pocket.')} lead={tx('Réservez, payez et suivez votre séjour depuis votre téléphone. Aucune boutique d’applications : ouvrez le site, puis ajoutez-le à votre écran d’accueil.', 'Book, pay and follow your stay from your phone. No app store needed: open the website, then add it to your home screen.')} />
   <div class="wrap-narrow pg-body" style="max-width:1000px">
     <div class="two-col">
       <div style="display:grid;gap:16px">
-        <div class="panel"><h2>Android</h2><p>{tx('Ouvrez le site avec Chrome, touchez « Installer l’application » (ou le menu ⋮, puis « Installer l’application »).', 'Open the website in Chrome and tap “Install the app” (or the ⋮ menu, then “Install app”).')}</p></div>
-        <div class="panel"><h2>iPhone</h2><p>{tx('Ouvrez le site avec Safari, touchez Partager, puis « Sur l’écran d’accueil ».', 'Open the website in Safari, tap Share, then “Add to Home Screen”.')}</p></div>
+        <div class="panel panel--ico"><span class="ico-box"><Icon name="addbox" /></span><h2>Android</h2><p>{tx('Ouvrez le site avec Chrome, touchez « Installer l’application » (ou le menu ⋮, puis « Installer l’application »).', 'Open the website in Chrome and tap “Install the app” (or the ⋮ menu, then “Install app”).')}</p></div>
+        <div class="panel panel--ico"><span class="ico-box"><Icon name="share" /></span><h2>iPhone</h2><p>{tx('Ouvrez le site avec Safari, touchez Partager, puis « Sur l’écran d’accueil ».', 'Open the website in Safari, tap Share, then “Add to Home Screen”.')}</p></div>
         <a class="btn btn-primary" href={L(lang)} style="justify-self:start">{tx('Réserver un séjour', 'Book a stay')}</a>
       </div>
       <figure class="panel" style="justify-items:center;text-align:center">

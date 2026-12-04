@@ -1,0 +1,30 @@
+---
+// Phone navigation, five destinations with line icons. Hidden on pages that already own the bottom edge
+// (listing reserve bar, booking forms).
+import Icon from './Icon.astro';
+import { makeT, L } from '../i18n/strings';
+import type { Lang } from '../data/listings';
+interface Props { lang: Lang; route: string }
+const { lang, route } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const section = route === '' || route.startsWith('stays/') || route === 'search/' ? 'explore'
+  : route === 'manage/' || route === 'payment/' ? 'trips'
+  : route.startsWith('journal/') ? 'journal'
+  : route === 'contact/' ? 'contact' : '';
+const items = [
+  { id: 'explore', href: base, icon: 'search', label: t('nav.explore') },
+  { id: 'saved', href: base + '?saved=1', icon: 'heart', label: t('nav.saved') },
+  { id: 'trips', href: base + 'manage/', icon: 'calendar', label: t('nav.trips') },
+  { id: 'journal', href: base + 'journal/', icon: 'book', label: t('nav.journal') },
+  { id: 'contact', href: base + 'contact/', icon: 'message', label: t('nav.help') },
+];
+---
+<nav class="tabbar" aria-label={t('nav.main')}>
+  {items.map((i) => (
+    <a href={i.href} data-tab={i.id} aria-current={section === i.id ? 'page' : undefined}>
+      <span class="tb-ico"><Icon name={i.icon} />{i.id === 'saved' && <span class="saved-count" data-saved-count hidden>0</span>}</span>
+      <span>{i.label}</span>
+    </a>
+  ))}
+</nav>

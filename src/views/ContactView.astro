@@ -1,14 +1,24 @@
 ---
 import Base from '../layouts/Base.astro';
 import PageHead from '../components/PageHead.astro';
+import Icon from '../components/Icon.astro';
+import { LOCATIONS } from '../data/locations';
+import { L } from '../i18n/strings';
 import type { Lang } from '../data/listings';
 const { lang } = Astro.props as { lang: Lang };
 const fr = lang === 'fr';
 const tx = (a: string, b: string) => (fr ? a : b);
+const base = L(lang);
+const ways = [
+  { icon: 'pin', href: LOCATIONS.miague.mapsUrl!, ext: true, h: tx('Résidence Miague', 'Résidence Miague'), p: tx('Bonapriso, Douala · ouvrir dans Google Maps', 'Bonapriso, Douala · open in Google Maps') },
+  { icon: 'calendar', href: base + 'manage/', h: tx('Suivre une demande', 'Track a request'), p: tx('Avec votre référence et votre e-mail', 'With your reference and email') },
+  { icon: 'wallet', href: base + 'payment/', h: tx('Régler un séjour', 'Pay for a stay'), p: tx('Après confirmation par l’équipe', 'Once the team has confirmed') },
+  { icon: 'info', href: base + 'faq/', h: tx('Questions fréquentes', 'Common questions'), p: tx('Tarifs, horaires, paiement', 'Rates, times, payment') },
+];
 ---
 <Base lang={lang} route="contact/" legacy page="contact" title={tx('Contact · Bonapriso, Douala · SCI Blue Ocean', 'Contact · Bonapriso, Douala · SCI Blue Ocean')} description={tx('Une question sur un séjour, un projet mensuel ou une réservation ? Écrivez à l’équipe.', 'A question about a stay, a monthly project or a booking? Write to the team.')}>
-  <PageHead eyebrow="CONTACT · DOUALA" h1={tx('Une question ? Parlons-en.', 'Have a question? Let us talk.')} lead={tx('Dites-nous comment nous pouvons vous aider pour un séjour, un projet mensuel ou une réservation.', 'Tell us what you need for a short stay, a monthly enquiry or an existing booking.')} />
-  <div class="wrap-narrow pg-body">
+  <PageHead icon="message" eyebrow="CONTACT · DOUALA" h1={tx('Une question ? Parlons-en.', 'Have a question? Let us talk.')} lead={tx('Dites-nous comment nous pouvons vous aider pour un séjour, un projet mensuel ou une réservation.', 'Tell us what you need for a short stay, a monthly enquiry or an existing booking.')} />
+  <div class="wrap-narrow pg-body pg-split">
     <form class="panel" data-contact>
       <h2>{tx('Nous contacter', 'Get in touch')}</h2>
       <div class="form-grid two">
@@ -28,6 +38,10 @@ const tx = (a: string, b: string) => (fr ? a : b);
       <div class="result" data-form-result role="status" aria-live="polite"></div>
       <p style="font-size:14px">{tx('Votre message est enregistré pour l’équipe. Aucune confirmation automatique par e-mail n’est envoyée.', 'Your message is recorded for the team. No automatic email confirmation is sent.')}</p>
     </form>
-    <p><strong>Bonapriso · Douala</strong><br />Cameroon</p>
+    <aside>
+      <ul class="ways">
+        {ways.map((w) => <li><a href={w.href} target={w.ext ? '_blank' : undefined} rel={w.ext ? 'noopener noreferrer' : undefined}><span class="ico-box"><Icon name={w.icon} /></span><span><strong>{w.h}</strong><small>{w.p}</small></span><Icon name="right" class="ways-go" /></a></li>)}
+      </ul>
+    </aside>
   </div>
 </Base>

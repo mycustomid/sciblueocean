@@ -45,6 +45,11 @@ const publicErrors={
 };
 window.BOPublicError=(message,status)=>{const known=publicErrors[message];if(known)return known[lang==='fr'?0:1];if(status===429)return lang==='fr'?'Trop de demandes. Veuillez réessayer plus tard.':'Too many requests. Please try again later.';if(status>=400&&status<500)return lang==='fr'?'Vérifiez les informations saisies et réessayez.':'Check the information entered and try again.';return lang==='fr'?'Le service est indisponible. Veuillez réessayer.':'The service is unavailable. Please try again.';};
 const statusLabels={pending:['En attente','Pending'],confirmed:['Confirmée','Confirmed'],checked_in:['En séjour','Checked in'],checked_out:['Séjour terminé','Checked out'],cancelled:['Annulée','Cancelled'],awaiting_payment:['En attente de paiement','Awaiting payment'],paid:['Payé','Paid'],not_initiated:['Non initié','Not initiated'],failed:['Échec','Failed'],canceled:['Annulé','Canceled'],timeout:['Délai dépassé','Timed out']};
+const fmtDay=iso=>{const d=new Date(String(iso)+'T00:00:00Z');return isNaN(d)?String(iso??''):d.toLocaleDateString(lang==='fr'?'fr-FR':'en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})};
+const span=(a,b)=>`${fmtDay(a)} → ${fmtDay(b)}`;
+const guestsText=n=>n==null?'—':`${n} ${lang==='fr'?(+n===1?'voyageur':'voyageurs'):(+n===1?'guest':'guests')}`;
+const ICON={building:'<path d="M5 20.5V5a1.5 1.5 0 0 1 1.500-1.500h7A1.500 1.500 0 0 1 15 5v15.500M15 9h2.500A1.500 1.500 0 0 1 19 10.500v10M3 20.500h18"/>',calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.500 10h17M8 3v4M16 3v4"/>',users:'<circle cx="9" cy="8.500" r="3.200"/><path d="M3 20c.5-3.200 3-5 6-5s5.500 1.800 6 5"/>',shield:'<path d="M12 3.200 4.500 6v5.500c0 4.600 3.100 8 7.500 9.300 4.400-1.300 7.500-4.700 7.500-9.300V6L12 3.200Z"/>',tag:'<path d="M3.500 12.200V4.500a1 1 0 0 1 1-1h7.700l8.300 8.300a1.500 1.500 0 0 1 0 2.100l-6.400 6.4a1.500 1.500 0 0 1-2.100 0L3.500 12.200Z"/>',wallet:'<rect x="3.500" y="8" width="17" height="12" rx="2.500"/><path d="M4 7.500A2.500 2.500 0 0 1 6.500 5H18v3M16 14h2.500"/>'};
+const row=(icon,html)=>`<p class="bo-row"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICON[icon]}</svg><span>${html}</span></p>`;
 const residence=code=>({EBENE:'Résidence Ebène',AMARA:'Résidence Amara'})[code]||'Résidence Miague';
 const localizedStatus=value=>{const pair=statusLabels[value];return pair?pair[lang==='fr'?0:1]:(lang==='fr'?'Non disponible':'Unavailable')};
 function nights(a,b){const start=new Date(a+'T00:00:00Z'),end=new Date(b+'T00:00:00Z');const n=Math.round((end-start)/86400000);if(!Number.isFinite(n)||n<1||n>180||start<new Date(new Date().toISOString().slice(0,10)+'T00:00:00Z'))throw Error(L.date);return n;}
@@ -115,7 +120,7 @@ if(book){
      const answer=await api('/public/request',{method:'POST',body:JSON.stringify({...data,request_id:attempt.id})});
      saveGuestContext(answer.reference,data.email);saved=true;
      result(book,`<div><strong>${L.sent}: <code>${xss(answer.reference)}</code></strong></div>
-<p>${L.pending} · ${xss(data.checkin)} → ${xss(data.checkout)} · ${data.guests} ${lang==='fr'?'voyageurs':'guests'}</p>
+<p>${L.pending} · ${xss(span(data.checkin,data.checkout))} · ${xss(guestsText(data.guests))}</p>
 <p>${L.price}: ${cash(answer.estimate_xaf)}</p>
 <p>${L.after}</p>
 <div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;">
@@ -140,7 +145,7 @@ if(monthly){
   if(!d.property||!d.checkin){out.textContent=M.pick;return}
   out.textContent=M.loading;
   try{const live=await quoteFor(d);if(turn!==serial)return;
-   out.innerHTML=`<div class="bo-quote-dates">${xss(live.checkin)} → ${xss(live.checkout)}</div><div class="bo-quote-line"><span>${live.months} ${live.months===1?M.month:M.months} × ${cash(live.monthly_rate_xaf)}</span></div><div class="bo-quote-total"><span>${M.total}</span><strong>${cash(live.total_estimate_xaf)}</strong></div><p class="bo-room-availability">${live.available?xss(M.left(live.available_rooms,live.room_count)):xss(blockedText(live))}</p>`;
+   out.innerHTML=`<div class="bo-quote-dates">${xss(span(live.checkin,live.checkout))}</div><div class="bo-quote-line"><span>${live.months} ${live.months===1?M.month:M.months} × ${cash(live.monthly_rate_xaf)}</span></div><div class="bo-quote-total"><span>${M.total}</span><strong>${cash(live.total_estimate_xaf)}</strong></div><p class="bo-room-availability">${live.available?xss(M.left(live.available_rooms,live.room_count)):xss(blockedText(live))}</p>`;
   }catch(err){if(turn===serial)out.textContent=err.message}
  }
  if(param.has('months')){const m=monthly.elements.namedItem('months');if([...m.options].some(o=>o.value===param.get('months')))m.value=param.get('months')}
@@ -156,7 +161,7 @@ if(monthly){
    }
    const answer=await api('/public/request',{method:'POST',body:JSON.stringify({...body,request_id:attempt.id})});
    saveGuestContext(answer.reference,body.email);saved=true;
-   result(monthly,`<div><strong>${L.sent}: <code>${xss(answer.reference)}</code></strong></div><p>${L.pending} · ${xss(answer.checkin)} → ${xss(answer.checkout)}</p><p>${L.price}: ${cash(answer.estimate_xaf)}</p><p>${L.after}</p><div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;"><a class="button primary" href="${url('manage/?reference='+encodeURIComponent(answer.reference)+'&email='+encodeURIComponent(body.email))}">${lang==='fr'?'Suivre ma demande':'Track my request'}</a></div>`);
+   result(monthly,`<div><strong>${L.sent}: <code>${xss(answer.reference)}</code></strong></div><p>${L.pending} · ${xss(span(answer.checkin,answer.checkout))}</p><p>${L.price}: ${cash(answer.estimate_xaf)}</p><p>${L.after}</p><div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;"><a class="button primary" href="${url('manage/?reference='+encodeURIComponent(answer.reference)+'&email='+encodeURIComponent(body.email))}">${lang==='fr'?'Suivre ma demande':'Track my request'}</a></div>`);
   }catch(err){result(monthly,xss(err.message),true)}finally{busy=false;submit.disabled=saved}
  });
  refresh();
@@ -166,11 +171,11 @@ const manage=q('[data-booking-lookup]');manage?.addEventListener('submit',async 
   e.preventDefault();
   try{
     const b=await lookup(manage);
-    result(manage,`<strong>${xss(b.reference)}</strong><p>${xss(residence(b.property))}</p>
-<p>${xss(b.checkin)} → ${xss(b.checkout)} · ${xss(b.guests??'—')} ${lang==='fr'?'voyageurs':'guests'}</p>
-<p>${L.status}: <strong>${xss(localizedStatus(b.status))}</strong></p>
-<p>${L.price}: ${cash(b.estimate_xaf)}</p>
-<p>${L.payment}: ${b.payment?.state?xss(localizedStatus(b.payment.state)):(lang==='fr'?'Non initié':'Not initiated')}</p>
+    result(manage,`<strong class="bo-ref">${xss(b.reference)}</strong>${row('building',xss(residence(b.property)))}
+${row('calendar',`${xss(span(b.checkin,b.checkout))} · ${xss(guestsText(b.guests))}`)}
+${row('shield',`${L.status}: <strong>${xss(localizedStatus(b.status))}</strong>`)}
+${row('tag',`${L.price}: <strong>${cash(b.estimate_xaf)}</strong>`)}
+${row('wallet',`${L.payment}: ${b.payment?.state?xss(localizedStatus(b.payment.state)):(lang==='fr'?'Non initié':'Not initiated')}`)}
 <div style="margin:16px 0;display:flex;flex-wrap:wrap;gap:10px;">
 <button type="button" class="button outline" data-action="print-customer-voucher" style="display:inline-flex;align-items:center;gap:6px;"><svg class="icon" aria-hidden="true" style="stroke:currentColor;fill:none;width:15px;height:15px;"><use href="/experience/assets/icons.svg#printer"></use></svg>${lang==='fr'?'Imprimer le bon de séjour':'Print stay voucher'}</button>
 <a class="button primary" href="${url('payment/?reference='+encodeURIComponent(b.reference)+'&email='+encodeURIComponent(get(manage,'email')))}">${lang==='fr'?'Payer / suivre le paiement':'Pay / track payment'}</a>
@@ -210,7 +215,7 @@ if(pay){
   }
   function draw(){
     const b=current,p=b.payment||{state:'not_initiated'},st=p.state;
-    let html=`<strong>${xss(b.reference)}</strong><p>${xss(residence(b.property))}</p><p>${xss(b.checkin)} → ${xss(b.checkout)}</p><p>${L.status}: ${xss(localizedStatus(b.status))} · ${chip(st)}</p><p>${T.amount}: <strong>${cash(b.payable_xaf)}</strong></p>`;
+    let html=`<strong class="bo-ref">${xss(b.reference)}</strong>${row('building',xss(residence(b.property)))}${row('calendar',xss(span(b.checkin,b.checkout)))}${row('shield',`${L.status}: ${xss(localizedStatus(b.status))} · ${chip(st)}`)}${row('tag',`${T.amount}: <strong>${cash(b.payable_xaf)}</strong>`)}`;
     if(st==='paid'){html+=`<div class="bo-pay-panel is-paid" role="status"><strong>${T.paid}</strong><p>${T.paidMsg}</p><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><button type="button" class="button outline" data-action="print-customer-voucher">${T.print}</button></div>`}
     else if(st==='pending'&&p.payment_method==='I_CARD'){const link=safeUrl(p.checkout_url);html+=`<div class="bo-pay-panel" role="status"><strong>${T.card}</strong><p>${T.cardWait}</p>${link?`<a class="button primary" href="${xss(link)}" target="_blank" rel="noopener noreferrer" data-pay-open>${T.cardOpen}</a>`:''}<p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><div class="bo-pay-actions"><button type="button" class="button outline" data-pay-check>${T.check}</button></div><p class="quiet" data-pay-note></p></div>`}
     else if(st==='pending'){const ussd=p.payment_method==='ORANGE_MONEY'?'#150#':'*126#';html+=`<div class="bo-pay-panel" role="status"><strong>${T.wait}</strong><div class="bo-ussd-box">${xss(ussd)}</div><p>${T.tx}: <code>${xss(p.provider_transaction_id)}</code></p><div class="bo-pay-actions"><button type="button" class="button primary" data-pay-check>${T.check}</button></div><p class="quiet" data-pay-note></p></div>`}

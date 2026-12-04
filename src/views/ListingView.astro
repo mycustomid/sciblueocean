@@ -97,10 +97,10 @@ const breadcrumb = {
     <div data-nav-sentinel aria-hidden="true" style="height:1px"></div>
     <nav class="l-nav" data-sections-nav aria-label={t('l.navLabel')}>
       <ul>
-        <li><a href="#photos" data-sec="photos">{t('l.navPhotos')}</a></li>
-        <li><a href="#amenities" data-sec="amenities">{t('l.navAmenities')}</a></li>
-        <li data-nav-reviews hidden><a href="#reviews" data-sec="reviews">{t('l.navReviews')}</a></li>
-        <li><a href="#location" data-sec="location">{t('l.navLocation')}</a></li>
+        <li><a href="#photos" data-sec="photos"><Icon name="camera" />{t('l.navPhotos')}</a></li>
+        <li><a href="#amenities" data-sec="amenities"><Icon name="sparkle" />{t('l.navAmenities')}</a></li>
+        <li data-nav-reviews hidden><a href="#reviews" data-sec="reviews"><Icon name="star" />{t('l.navReviews')}</a></li>
+        <li><a href="#location" data-sec="location"><Icon name="pin" />{t('l.navLocation')}</a></li>
       </ul>
       <a class="l-nav-rate" href="#reviews" data-rate hidden></a>
     </nav>
@@ -224,9 +224,9 @@ const breadcrumb = {
         <section class="l-block">
           <h2>{t('l.things')}</h2>
           <div class="facts">
-            <div><h3>{t('l.houseTimes')}</h3><p>{t('l.checkinFrom')}<br />{t('l.checkoutBy')}</p><p style="margin-top:8px;font-size:14px">{t('l.lateNote')}</p></div>
-            <div><h3>{t('l.requestFlow')}</h3><p>{t('l.requestFlowText')}</p></div>
-            <div><h3>{t('l.cancellation')}</h3><p>{t('l.cancellationText')}</p><a class="link" href={base + 'policies/'}>{t('l.policiesLink')}</a></div>
+            <div><Icon name="clock" class="facts-ico" /><h3>{t('l.houseTimes')}</h3><p>{t('l.checkinFrom')}<br />{t('l.checkoutBy')}</p><p style="margin-top:8px;font-size:14px">{t('l.lateNote')}</p></div>
+            <div><Icon name="send" class="facts-ico" /><h3>{t('l.requestFlow')}</h3><p>{t('l.requestFlowText')}</p></div>
+            <div><Icon name="undo" class="facts-ico" /><h3>{t('l.cancellation')}</h3><p>{t('l.cancellationText')}</p><a class="link" href={base + 'policies/'}>{t('l.policiesLink')}</a></div>
           </div>
         </section>
       </div>

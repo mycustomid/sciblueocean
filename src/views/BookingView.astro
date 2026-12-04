@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
+import Journey from '../components/Journey.astro';
 import { L, makeT } from '../i18n/strings';
 import { small } from '../data/photo';
 import { residenceBySlug, type Lang } from '../data/listings';
@@ -13,12 +14,14 @@ const photo = r.photos[0];
 ---
 <Base lang={lang} route="booking/" noindex page="booking" title={lang === 'fr' ? 'Demande de réservation · Résidence Miague · SCI Blue Ocean' : 'Request to book · Résidence Miague · SCI Blue Ocean'} description={lang === 'fr' ? 'Envoyez votre demande de séjour à la Résidence Miague. Aucun paiement à cette étape.' : 'Send your stay request for Résidence Miague. No payment at this step.'}>
   <div class="wrap-narrow">
+    <header class="rq-head">
+      <h1><a class="rq-back" data-rq-back href={base + 'stays/miague/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.title')}</h1>
+      <p>{t('b.requestNote')} {t('r.noChargeNow')}</p>
+      <Journey lang={lang} step={2} />
+    </header>
     <div class="rq" data-rq data-slug="miague" data-max={type.maxGuests}>
       <div>
-        <h1><a class="rq-back" data-rq-back href={base + 'stays/miague/'} aria-label={t('r.back')}><Icon name="left" /></a>{t('r.title')}</h1>
-        <p>{t('b.requestNote')} {t('r.noChargeNow')}</p>
-
-        <section class="rq-step" aria-labelledby="rq-h1">
+        <section class="rq-step" aria-labelledby="rq-h1" data-rq-trip>
           <h2 id="rq-h1"><b>1</b>{t('r.step1')}</h2>
           <div class="rq-trip">
             <div><div><strong>{t('r.dates')}</strong><span data-rq-dates>{t('b.addDates')}</span></div><button type="button" data-rq-edit>{t('r.edit')}</button></div>

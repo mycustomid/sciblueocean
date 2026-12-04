@@ -20,7 +20,9 @@ export function initPill() {
   function renderValues() {
     const s = getStay();
     const where = $('[data-v="where"]', root)!, when = $('[data-v="when"]', root)!, who = $('[data-v="who"]', root)!;
-    where.textContent = s.property ? residenceName(s.property) : t('sp.allResidences');
+    const place = s.property ? residenceName(s.property) : t('sp.allResidences');
+    // a phone has room for the residence's own name only
+    where.textContent = s.property && matchMedia('(max-width: 767px)').matches ? place.replace(/^R[ée]sidence\s+/, '') : place;
     where.classList.toggle('empty', !s.property);
     const dated = s.checkin && s.checkout;
     when.textContent = dated ? `${fmtShort(s.checkin)} – ${fmtShort(s.checkout)}` : s.checkin ? `${fmtShort(s.checkin)} – …` : t('sp.addDates');

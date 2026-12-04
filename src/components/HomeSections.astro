@@ -2,6 +2,7 @@
 // Everything under the listing grid on the home page. Every figure here comes from data already published on
 // the site (listings, FAQ, Bonapriso page) or from the saved Google listing review: add nothing unverified.
 import Pic from './Pic.astro';
+import Icon from './Icon.astro';
 import { RESIDENCES, type Lang } from '../data/listings';
 import { ARTICLES, articleRoute } from '../data/journal';
 import { REVIEWS_SNAPSHOT } from '../data/reviews-snapshot';
@@ -36,12 +37,14 @@ const rest = ['arriver-a-douala', 'se-proteger-du-paludisme', 'payer-sans-arnaqu
       <h2 id="hx-spot-h">{x('Un appartement entier à Bonapriso.', 'A whole apartment in Bonapriso.')}</h2>
       <p class="hx-lead">{x('Une chambre, un séjour et une cuisine à la Résidence Miague, avec le soutien d’une équipe locale.', 'A bedroom, a living area and a kitchen at Résidence Miague, supported by a local team.')}</p>
       <dl class="hx-facts">
-        <div><dt>{x('Surface', 'Size')}</dt><dd>75 m²</dd></div>
-        <div><dt>{x('Voyageurs', 'Guests')}</dt><dd>{x('2 au maximum', '2 at most')}</dd></div>
-        <div><dt>{x('Arrivée', 'Check-in')}</dt><dd>{x('dès 14 h', 'from 2 PM')}</dd></div>
-        <div><dt>{x('Départ', 'Check-out')}</dt><dd>{x('12 h', 'noon')}</dd></div>
+        <div><Icon name="ruler" /><dt>{x('Surface', 'Size')}</dt><dd>75 m²</dd></div>
+        <div><Icon name="users" /><dt>{x('Voyageurs', 'Guests')}</dt><dd>{x('2 au maximum', '2 at most')}</dd></div>
+        <div><Icon name="clock" /><dt>{x('Arrivée', 'Check-in')}</dt><dd>{x('dès 14 h', 'from 2 PM')}</dd></div>
+        <div><Icon name="door" /><dt>{x('Départ', 'Check-out')}</dt><dd>{x('12 h', 'noon')}</dd></div>
       </dl>
-      <p class="hx-incl">{x('Climatisation · Wi-Fi · Eau chaude · Télévision · Cuisine équipée · Parking', 'Air conditioning · Wi-Fi · Hot water · Television · Equipped kitchen · Parking')}</p>
+      <ul class="hx-incl">
+        {[['snow', x('Climatisation', 'Air conditioning')], ['wifi', 'Wi-Fi'], ['drop', x('Eau chaude', 'Hot water')], ['tv', x('Télévision', 'Television')], ['utensils', x('Cuisine équipée', 'Equipped kitchen')], ['car', 'Parking']].map(([icon, label]) => <li><Icon name={icon} />{label}</li>)}
+      </ul>
       <div class="hx-cta">
         <a class="btn btn-primary" href={base + 'stays/miague/'}>{x('Voir les dates', 'Check dates')}</a>
         <a class="btn btn-line" href={base + 'stays/miague/#tour'}>{t('l.tour')}</a>
@@ -69,8 +72,8 @@ const rest = ['arriver-a-douala', 'se-proteger-du-paludisme', 'payer-sans-arnaqu
         </div>
       </div>
       <ul class="hx-numbers">
-        <li><b>7<small>min</small></b><span>{x('jusqu’à l’aéroport international de Douala, environ', 'to Douala International Airport, approximately')}</span></li>
-        <li><b>15<small>min</small></b><span>{x('jusqu’au centre-ville, environ', 'to the city centre, approximately')}</span></li>
+        <li><Icon name="plane" /><b>7<small>min</small></b><span>{x('jusqu’à l’aéroport international de Douala, environ', 'to Douala International Airport, approximately')}</span></li>
+        <li><Icon name="building" /><b>15<small>min</small></b><span>{x('jusqu’au centre-ville, environ', 'to the city centre, approximately')}</span></li>
       </ul>
     </div>
   </section>
@@ -113,9 +116,9 @@ const rest = ['arriver-a-douala', 'se-proteger-du-paludisme', 'payer-sans-arnaqu
   <section class="wrap hx-sec" aria-labelledby="hx-how-h">
     <header class="hx-head"><div><p class="hx-kicker">{x('Réserver', 'Booking')}</p><h2 id="hx-how-h">{t('home.whyTitle')}</h2></div></header>
     <ol class="hx-how">
-      <li><b>01</b><h3>{t('home.step1')}</h3><p>{t('home.step1t')}</p></li>
-      <li><b>02</b><h3>{t('home.step2')}</h3><p>{t('home.step2t')}</p></li>
-      <li><b>03</b><h3>{t('home.step3')}</h3><p>{t('home.step3t')}</p></li>
+      <li><span class="hx-how-top"><Icon name="calendar" /><b>01</b></span><h3>{t('home.step1')}</h3><p>{t('home.step1t')}</p></li>
+      <li><span class="hx-how-top"><Icon name="send" /><b>02</b></span><h3>{t('home.step2')}</h3><p>{t('home.step2t')}</p></li>
+      <li><span class="hx-how-top"><Icon name="wallet" /><b>03</b></span><h3>{t('home.step3')}</h3><p>{t('home.step3t')}</p></li>
     </ol>
   </section>
 

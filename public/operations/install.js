@@ -39,7 +39,7 @@
   go.textContent = text.install;
   label.textContent = ios ? text.how : text.title;
   bar.append(label); if (!ios) { bar.append(go); } bar.append(x);
-  const place = () => { bar.style.bottom = document.body.classList.contains('has-mbar') ? 'calc(84px + env(safe-area-inset-bottom))' : 'calc(12px + env(safe-area-inset-bottom))'; };
+  const place = () => { bar.style.bottom = document.body.matches('.has-mbar, .has-tabs') && innerWidth < 1024 ? 'calc(84px + env(safe-area-inset-bottom))' : 'calc(12px + env(safe-area-inset-bottom))'; };
   const show = () => { if (!document.body.contains(bar)) { document.body.append(bar); } place(); bar.style.display = 'flex'; };
   const hide = () => { bar.style.display = 'none'; };
   x.addEventListener('click', () => { hide(); store.set('bo-install-dismissed', String(Date.now())); });

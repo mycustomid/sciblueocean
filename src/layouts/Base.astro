@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import TabBar from '../components/TabBar.astro';
 import { listingsFrom, type Lang } from '../data/listings';
 import { makeT, clientStrings, L } from '../i18n/strings';
 
@@ -32,6 +33,8 @@ const listings = listingsFrom().map((l) => ({
   id: l.id, slug: l.slug, code: l.residence.code, billing: l.type.billing, maxGuests: l.type.maxGuests,
   amenities: l.type.amenities, name: l.residence.name, title: l.type.title[lang], path: l.path, photo: l.photos[0].src, rooms: l.residence.rooms,
 }));
+const listingPage = /^stays\/[a-z]+\/$/.test(route);
+const tabbar = !mobileBar && !listingPage && !route.startsWith('booking/');
 const boData = { lang, strings: clientStrings(lang), listings, searchMaxGuests: 6, page };
 ---
 <!doctype html>
@@ -66,11 +69,12 @@ const boData = { lang, strings: clientStrings(lang), listings, searchMaxGuests: 
     {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
     <slot name="head" />
   </head>
-  <body data-page={page} class:list={[mobileBar && 'has-mbar']}>
+  <body data-page={page} class:list={[mobileBar && 'has-mbar', tabbar && 'has-tabs']}>
     <a class="skip" href="#main">{t('skip')}</a>
     <Header lang={lang} route={route} home={home} />
     <main id="main"><slot /></main>
     <Footer lang={lang} />
+    {tabbar && <TabBar lang={lang} route={route} />}
     <div class="toast" id="bo-toast" data-toast role="status" aria-live="polite" hidden></div>
     <script type="application/json" id="bo-data" set:html={JSON.stringify(boData)} />
     <script>
