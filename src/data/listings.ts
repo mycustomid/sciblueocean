@@ -160,16 +160,17 @@ const bathroom = {
   full: inside('bathroom-1', 'bathroom', 'Salle d’eau avec douche et toilettes', 'Bathroom with shower and toilet', '50% 62%'),
 };
 const outside = {
-  front: shot('miague-hero.webp', 1024, 1536, 'exterior', 'Façade de la Résidence Miague à Bonapriso', 'Facade of Résidence Miague in Bonapriso', '50% 40%'),
+  front: shot('miague-hero.webp', 1024, 1536, 'exterior', 'Façade de la Résidence Miague à Bonapriso', 'Facade of Résidence Miague in Bonapriso', '50% 25%'),
   side: shot('miague-side.webp', 1024, 1536, 'exterior', 'Façade latérale avec balcons', 'Side facade with balconies', '50% 35%'),
   entrance: shot('miague-detail.webp', 1024, 1536, 'exterior', 'Entrée couverte de la résidence', 'Covered entrance of the residence', '50% 60%'),
   parking: shot('parking.webp', 1024, 1536, 'parking', 'Parking au rez-de-chaussée', 'Ground-floor parking', '50% 55%'),
   access: shot('parking-2.webp', 1024, 1536, 'parking', 'Parking et accès intérieur', 'Parking and inside access', '50% 50%'),
 };
 
-// The first five make the cover mosaic and the card carousel; the photo tour regroups everything by area.
+// The first photo is the residence cover and must stay the building. The first five make the cover mosaic
+// and the card carousel; the photo tour regroups everything by area.
 const miaguePhotos: Photo[] = [
-  bedroom.bed, kitchen.wide, bathroom.basin, bedroom.window, outside.front,
+  outside.front, bedroom.bed, kitchen.wide, bathroom.basin, bedroom.window,
   bedroom.tv, bedroom.bedside, kitchen.hob, bathroom.shower, bathroom.full,
   outside.side, outside.entrance, outside.parking, outside.access,
 ];
