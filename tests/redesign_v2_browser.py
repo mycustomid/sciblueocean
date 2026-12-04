@@ -158,10 +158,10 @@ def listing_ux(browser, watch, problems):
           h2:document.querySelector('#loc-h').textContent,sub:document.querySelector('.loc-sub').textContent,
           link:document.querySelector('.maps-link').href,pin:!!document.querySelector('.maps-link svg'),linkText:document.querySelector('.maps-link').textContent.trim()}}""")
         want_h = 480 if width >= 768 else 320
-        check(f'[{tag}] map iframe: keyless Google embed, src set, {want_h}px tall, rounded 16px, accessible title', info['src'].startswith('https://www.google.com/maps?q=Bonapriso') and 'output=embed' in info['src'] and info['h'] == want_h and info['radius'] == '16px' and info['title'] and info['loading'] == 'lazy' and info['ref'] == 'no-referrer-when-downgrade', str(info))
+        check(f'[{tag}] map iframe: keyless Google embed, src set, {want_h}px tall, rounded 16px, accessible title', info['src'].startswith('https://www.google.com/maps/embed?pb=') and '0x106113002376c975' in info['src'] and info['h'] == want_h and info['radius'] == '16px' and info['title'] and info['loading'] == 'lazy' and info['ref'] == 'no-referrer-when-downgrade', str(info))
         if width >= 768:
             check('[1440] map spans the full content column', abs(info['w'] - info['mainW']) <= 2, str(info))
-        check(f'[{tag}] heading, locality subtitle, Open in Google Maps link with pin', info['h2'] == "Where you’ll be" and info['sub'] == 'Bonapriso, Douala, Cameroon' and 'google.com/maps' in info['link'] and info['pin'] and info['linkText'] == 'Open in Google Maps', str(info))
+        check(f'[{tag}] heading, locality subtitle, Open in Google Maps link with pin', info['h2'] == "Where you’ll be" and info['sub'] == 'Bonapriso, Douala, Cameroon' and info['link'] == 'https://maps.app.goo.gl/L5MqQB1DoDzLbaDCA' and info['pin'] and info['linkText'] == 'Open in Google Maps', str(info))
         loaded = True
         try:
             pg.wait_for_selector('[data-map-embed].is-loaded', timeout=15000)
@@ -178,7 +178,7 @@ def listing_ux(browser, watch, problems):
         pg.screenshot(path=str(SHOTS / f'listing-location-{tag}.png'))  # collapsed text, as a visitor first sees it
         pg.click('.showmore summary')
         more = pg.inner_text('.showmore')
-        check(f'[{tag}] Show more reveals the city-centre line and the address-after-confirmation line', 'city centre' in more and 'precise address is shared' in more and 'Show less' in pg.inner_text('.showmore summary'), more)
+        check(f'[{tag}] Show more reveals the city-centre line and the listed address', 'city centre' in more and 'Address: 2P84+79X, Douala' in more and 'Show less' in pg.inner_text('.showmore summary'), more)
         pg.close()
     pg = browser.new_page(viewport={'width': 1440, 'height': 900})
     pg.goto(BASE + '/experience/stays/miague/', wait_until='networkidle')

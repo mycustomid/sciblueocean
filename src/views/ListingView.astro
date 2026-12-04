@@ -42,6 +42,10 @@ const ld = {
   image: photos.map((p) => `https://sciblueocean.com${p.src}`),
   address: { '@type': 'PostalAddress', addressLocality: 'Douala', addressRegion: 'Littoral', addressCountry: 'CM', areaServed: 'Bonapriso' },
   numberOfRooms: residence.rooms,
+  ...(LOCATIONS[slug as keyof typeof LOCATIONS].listing && {
+    geo: { '@type': 'GeoCoordinates', latitude: LOCATIONS[slug as keyof typeof LOCATIONS].lat, longitude: LOCATIONS[slug as keyof typeof LOCATIONS].lng },
+    hasMap: LOCATIONS[slug as keyof typeof LOCATIONS].mapsUrl,
+  }),
   checkinTime: '14:00',
   checkoutTime: '12:00',
   currenciesAccepted: 'XAF',
