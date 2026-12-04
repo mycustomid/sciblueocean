@@ -1,0 +1,171 @@
+---
+// Everything under the listing grid on the home page. Every figure here comes from data already published on
+// the site (listings, FAQ, Bonapriso page) or from the saved Google listing review: add nothing unverified.
+import Pic from './Pic.astro';
+import { RESIDENCES, type Lang } from '../data/listings';
+import { ARTICLES, articleRoute } from '../data/journal';
+import { REVIEWS_SNAPSHOT } from '../data/reviews-snapshot';
+import { LOCATIONS } from '../data/locations';
+import { INFO } from '../data/pages';
+import { makeT, L } from '../i18n/strings';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const x = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+
+const [miague, ebene, amara] = RESIDENCES;
+const pic = (file: string) => miague.photos.find((p) => p.src.endsWith('/' + file + '.webp'))!;
+const strip = ['room-1', 'kitchen-1', 'bathroom-3', 'room-4', 'miague-side', 'room-3', 'bathroom-2', 'parking'].map(pic);
+const review = REVIEWS_SNAPSHOT.miague;
+const faqBlock = INFO['faq/'].blocks.find((b) => b.t === 'faq');
+const faq = faqBlock && faqBlock.t === 'faq' ? [0, 2, 3, 4, 5].map((i) => faqBlock.items[i]) : [];
+const bySlug = (s: string) => ARTICLES.find((a) => a.slug === s)!;
+const lead = bySlug('sejour-a-miague');
+const rest = ['arriver-a-douala', 'se-proteger-du-paludisme', 'payer-sans-arnaque', 'quatre-plats-camerounais'].map(bySlug);
+---
+<div class="hx">
+  <section class="wrap hx-spot" aria-labelledby="hx-spot-h">
+    <div class="hx-spot-media">
+      <figure class="a"><Pic photo={pic('miague-hero')} lang={lang} sizes="(min-width:900px) 30vw, 60vw" /></figure>
+      <figure class="b"><Pic photo={pic('room-4')} lang={lang} sizes="(min-width:900px) 22vw, 40vw" /></figure>
+    </div>
+    <div class="hx-spot-text">
+      <p class="hx-kicker">{x('À la nuit · Ouvert aux demandes', 'By the night · Open for requests')}</p>
+      <h2 id="hx-spot-h">{x('Un appartement entier à Bonapriso.', 'A whole apartment in Bonapriso.')}</h2>
+      <p class="hx-lead">{x('Une chambre, un séjour et une cuisine à la Résidence Miague, avec le soutien d’une équipe locale.', 'A bedroom, a living area and a kitchen at Résidence Miague, supported by a local team.')}</p>
+      <dl class="hx-facts">
+        <div><dt>{x('Surface', 'Size')}</dt><dd>75 m²</dd></div>
+        <div><dt>{x('Voyageurs', 'Guests')}</dt><dd>{x('2 au maximum', '2 at most')}</dd></div>
+        <div><dt>{x('Arrivée', 'Check-in')}</dt><dd>{x('dès 14 h', 'from 2 PM')}</dd></div>
+        <div><dt>{x('Départ', 'Check-out')}</dt><dd>{x('12 h', 'noon')}</dd></div>
+      </dl>
+      <p class="hx-incl">{x('Climatisation · Wi-Fi · Eau chaude · Télévision · Cuisine équipée · Parking', 'Air conditioning · Wi-Fi · Hot water · Television · Equipped kitchen · Parking')}</p>
+      <div class="hx-cta">
+        <a class="btn btn-primary" href={base + 'stays/miague/'}>{x('Voir les dates', 'Check dates')}</a>
+        <a class="btn btn-line" href={base + 'stays/miague/#tour'}>{t('l.tour')}</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="hx-strip" aria-label={x('La résidence en photos', 'The residence in photos')}>
+    <ul tabindex="0">
+      {strip.map((p) => (
+        <li><a href={base + 'stays/miague/#tour'}><Pic photo={p} lang={lang} sizes="(min-width:900px) 300px, 68vw" /><span>{p.alt[lang]}</span></a></li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="hx-area" aria-labelledby="hx-area-h">
+    <div class="wrap hx-area-in">
+      <div>
+        <p class="hx-kicker">Bonapriso</p>
+        <h2 id="hx-area-h">{x('Le calme d’un quartier résidentiel, la ville à côté.', 'A quiet residential quarter, with the city next door.')}</h2>
+        <p>{x('Commerces, banques, restaurants, supermarchés et services essentiels sont faciles d’accès.', 'Shops, banks, restaurants, supermarkets and essential services are easy to reach.')}</p>
+        <div class="hx-cta">
+          <a class="btn btn-gold" href={base + 'bonapriso/'}>{x('Découvrir le quartier', 'Explore the area')}</a>
+          <a class="hx-textlink" href={LOCATIONS.miague.mapsUrl} target="_blank" rel="noopener noreferrer">{x('Miague sur Google Maps ↗', 'Miague on Google Maps ↗')}</a>
+        </div>
+      </div>
+      <ul class="hx-numbers">
+        <li><b>7<small>min</small></b><span>{x('jusqu’à l’aéroport international de Douala, environ', 'to Douala International Airport, approximately')}</span></li>
+        <li><b>15<small>min</small></b><span>{x('jusqu’au centre-ville, environ', 'to the city centre, approximately')}</span></li>
+      </ul>
+    </div>
+  </section>
+
+  {review && (
+    <section class="hx-quote" aria-labelledby="hx-quote-h">
+      <div class="wrap-narrow">
+        <p class="hx-kicker" id="hx-quote-h">★ {review.rating.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-GB', { minimumFractionDigits: 1 })} · {review.count === 1 ? x('1 avis Google', '1 Google review') : `${review.count} ${x('avis Google', 'Google reviews')}`}</p>
+        <figure>
+          <blockquote lang={review.reviews[0].language}>{review.reviews[0].text}</blockquote>
+          <figcaption>
+            <strong>{review.reviews[0].author}</strong>
+            <span>{t('rv.snapshot', { date: review.readOn[lang] })}</span>
+            <a href={review.maps_url} target="_blank" rel="noopener noreferrer">{t('rv.showAll')} ↗</a>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+  )}
+
+  <section class="wrap hx-sec" aria-labelledby="hx-long-h">
+    <header class="hx-head">
+      <div>
+        <p class="hx-kicker">{x('Séjours au mois', 'Monthly living')}</p>
+        <h2 id="hx-long-h">{x('Deux résidences en préparation.', 'Two residences in the making.')}</h2>
+      </div>
+      <a class="hx-textlink" href={base + 'monthly/'}>{t('nav.monthly')} →</a>
+    </header>
+    <div class="hx-long">
+      {[ebene, amara].map((r) => (
+        <a href={base + 'stays/' + r.slug + '/'}>
+          <figure><Pic photo={r.photos[0]} lang={lang} sizes="(min-width:800px) 46vw, 92vw" /><em>{t('card.renders')}</em></figure>
+          <h3>{r.name}</h3>
+          <p>{r.headline[lang]} · {t('card.roomsPlanned', { n: r.rooms })}</p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <section class="wrap hx-sec" aria-labelledby="hx-how-h">
+    <header class="hx-head"><div><p class="hx-kicker">{x('Réserver', 'Booking')}</p><h2 id="hx-how-h">{t('home.whyTitle')}</h2></div></header>
+    <ol class="hx-how">
+      <li><b>01</b><h3>{t('home.step1')}</h3><p>{t('home.step1t')}</p></li>
+      <li><b>02</b><h3>{t('home.step2')}</h3><p>{t('home.step2t')}</p></li>
+      <li><b>03</b><h3>{t('home.step3')}</h3><p>{t('home.step3t')}</p></li>
+    </ol>
+  </section>
+
+  <section class="hx-journal" aria-labelledby="hx-journal-h">
+    <div class="wrap hx-sec">
+      <header class="hx-head">
+        <div><p class="hx-kicker">{t('nav.journal')}</p><h2 id="hx-journal-h">{x('Apprendre Douala avant d’arriver.', 'Get to know Douala before you land.')}</h2></div>
+        <a class="hx-textlink" href={base + 'journal/'}>{x(`Les ${ARTICLES.length} articles`, `All ${ARTICLES.length} articles`)} →</a>
+      </header>
+      <div class="hx-posts">
+        <a class="hx-lead-post" href={base + articleRoute(lead)}>
+          <figure><Pic photo={lead.cover} lang={lang} sizes="(min-width:900px) 46vw, 92vw" alt="" /></figure>
+          <p class="hx-kicker">{lead.kicker[lang]} · {lead.minutes} min</p>
+          <h3>{lead.title[lang]}</h3>
+          <p>{lead.excerpt[lang]}</p>
+        </a>
+        <ul>
+          {rest.map((a) => (
+            <li><a href={base + articleRoute(a)}>
+              <figure><Pic photo={a.cover} lang={lang} sizes="160px" alt="" /></figure>
+              <div><p class="hx-kicker">{a.kicker[lang]} · {a.minutes} min</p><h3>{a.title[lang]}</h3><p>{a.excerpt[lang]}</p></div>
+            </a></li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap hx-sec hx-faq" aria-labelledby="hx-faq-h">
+    <div>
+      <p class="hx-kicker">{t('nav.faq')}</p>
+      <h2 id="hx-faq-h">{x('Avant de réserver.', 'Before you book.')}</h2>
+      <a class="hx-textlink" href={base + 'faq/'}>{x('Toutes les réponses', 'All answers')} →</a>
+    </div>
+    <div class="faq">
+      {faq.map((i) => <details><summary>{i.q[lang]} <span aria-hidden="true" class="hx-plus"></span></summary><p>{i.a[lang]}</p></details>)}
+    </div>
+  </section>
+
+  <section class="wrap hx-end" aria-labelledby="hx-end-h">
+    <div class="hx-end-in">
+      <Pic photo={{ ...pic('miague-hero'), focus: '50% 22%' }} lang={lang} sizes="92vw" alt="" />
+      <div>
+        <h2 id="hx-end-h">{INFO['our-story/'].h1[lang]}</h2>
+        <div class="hx-cta">
+          <a class="btn btn-gold" href={base + 'stays/miague/'}>{x('Voir les dates à Miague', 'Check dates at Miague')}</a>
+          <a class="btn hx-ghost" href={base + 'contact/'}>{t('nav.contact')}</a>
+          <a class="hx-textlink" href={base + 'our-story/'}>{t('nav.story')} →</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

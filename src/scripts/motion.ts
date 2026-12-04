@@ -51,7 +51,7 @@ export function initHeaderMotion(hdr: HTMLElement) {
 /** Stagger rule: 55 ms per step, at most 5 steps, so the last item of a batch never waits more than 275 ms. */
 const STEP_MS = 55;
 const MAX_STEPS = 5;
-const REVEAL = '.card, .l-block, .rt-card, .pg-head, .ftr-grid, .hero-note, .rq-sum, .panel';
+const REVEAL = '.hx-spot-media, .hx-spot-text, .hx-numbers, .hx-quote figure, .hx-long > a, .hx-how li, .hx-posts > *, .jr-grid li, .card, .l-block, .rt-card, .pg-head, .ftr-grid, .hero-note, .rq-sum, .panel';
 
 function initReveal() {
   if (!('IntersectionObserver' in window)) return;

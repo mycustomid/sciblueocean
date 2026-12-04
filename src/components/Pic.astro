@@ -1,0 +1,7 @@
+---
+import type { Lang, Photo } from '../data/listings';
+import { small } from '../data/photo';
+interface Props { photo: Photo; lang: Lang; sizes: string; eager?: boolean; alt?: string }
+const { photo, lang, sizes, eager = false, alt } = Astro.props;
+---
+<img src={small(photo.src)} srcset={`${small(photo.src)} 640w, ${photo.src} ${photo.width}w`} sizes={sizes} width={640} height={Math.round((640 * photo.height) / photo.width)} alt={alt ?? photo.alt[lang]} style={photo.focus && `object-position:${photo.focus}`} loading={eager ? 'eager' : 'lazy'} decoding="async" />

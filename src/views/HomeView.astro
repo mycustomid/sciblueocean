@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import ListingCard from '../components/ListingCard.astro';
+import HomeSections from '../components/HomeSections.astro';
 import { listingsFrom, type Lang } from '../data/listings';
 import { loadResidences } from '../data/room-types-adapter';
 import { makeT, L } from '../i18n/strings';
@@ -56,16 +57,7 @@ const site = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'SCI 
     <p class="note" data-empty hidden style="margin-top:20px"></p>
   </section>
 
-  {home && (
-    <section class="wrap section">
-      <h2>{t('home.whyTitle')}</h2>
-      <div class="steps">
-        <div class="step"><b>1</b><h3>{t('home.step1')}</h3><p>{t('home.step1t')}</p></div>
-        <div class="step"><b>2</b><h3>{t('home.step2')}</h3><p>{t('home.step2t')}</p></div>
-        <div class="step"><b>3</b><h3>{t('home.step3')}</h3><p>{t('home.step3t')}</p></div>
-      </div>
-    </section>
-  )}
+  {home && <HomeSections lang={lang} />}
 
   <script>
     import '../scripts/entry-home.ts';

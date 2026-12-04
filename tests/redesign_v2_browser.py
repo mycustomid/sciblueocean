@@ -447,6 +447,30 @@ try:
         check('mobile listing: sticky bottom bar shows total + CTA', 'FCFA' in mob.inner_text('[data-mbar]') and mob.is_visible('[data-mb-cta]'))
         mob.screenshot(path=str(SHOTS / 'listing-dates-mobile.png'))
         check('no console/HTTP errors on screenshots', not problems, str(problems[:4]))
+        # home editorial sections and the journal
+        pg = browser.new_page(viewport={'width': 1280, 'height': 900}); watch(pg)
+        pg.goto(BASE + '/experience/en/', wait_until='networkidle')
+        check('home: spotlight, strip, area, review, long stays, steps, journal, FAQ and closing are present', all(pg.locator(s).count() == 1 for s in ('.hx-spot', '.hx-strip', '.hx-area', '.hx-quote', '.hx-long', '.hx-how', '.hx-journal', '.hx-faq', '.hx-end')) and pg.locator('.hx-posts a').count() == 5 and pg.locator('.hx-faq details').count() == 5)
+        check('home: the quoted review is the saved Google review with its read date', 'Elodie Epee' in pg.inner_text('.hx-quote') and '4 December 2026' in pg.inner_text('.hx-quote'))
+        pg.goto(BASE + '/experience/en/journal/', wait_until='networkidle')
+        total = pg.locator('[data-jr] li:visible').count()
+        pg.click('[data-topic=sante]')
+        check('journal: 8 articles, topic chip filters them', total == 8 and pg.locator('[data-jr] li:visible').count() == 1, f'{total}')
+        hrefs = [r for r in ROUTES if r.startswith('journal/') and r != 'journal/']
+        bad = []
+        for r in hrefs:
+            for root in ('/experience/', '/experience/en/'):
+                resp = pg.goto(BASE + root + r, wait_until='networkidle')
+                if resp.status != 200 or pg.locator('.ar h1').count() != 1 or pg.evaluate('document.documentElement.scrollWidth - innerWidth') > 0: bad.append(root + r)
+        check(f'journal: {len(hrefs) * 2} article pages load with a heading', len(hrefs) == 8 and not bad, str(bad))
+        pg.set_viewport_size({'width': 360, 'height': 780})
+        over = []
+        for path in ['/experience/', '/experience/journal/'] + ['/experience/' + r for r in hrefs]:
+            pg.goto(BASE + path, wait_until='networkidle')
+            if pg.evaluate('document.documentElement.scrollWidth - innerWidth') > 0: over.append(path)
+        check('home and journal: no horizontal scroll at 360 px', not over, str(over))
+        pg.close()
+
         # 9. scroll regression: the home header used to change height at scrollY = 24, which pushed the scroll position back
         #    and made the page impossible to scroll past the top (collapse / expand loop). Wheel in 8 px steps must be monotonic,
         #    the header height must stay constant, and the pill must be docked after 52 px.

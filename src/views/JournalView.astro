@@ -1,0 +1,49 @@
+---
+import Base from '../layouts/Base.astro';
+import Pic from '../components/Pic.astro';
+import { ARTICLES, TOPICS, articleRoute } from '../data/journal';
+import type { Lang } from '../data/listings';
+import { makeT, L } from '../i18n/strings';
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const x = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+const title = x('Journal · La vie à Douala · SCI Blue Ocean', 'Journal · Douala living · SCI Blue Ocean');
+const description = x('Préparer son arrivée à Douala : formalités, saisons, prises et paiement, et la Résidence Miague en photos.', 'Preparing your arrival in Douala: formalities, seasons, plugs and payment, and Résidence Miague in photos.');
+---
+<Base lang={lang} route="journal/" title={title} description={description} page="info:journal/">
+  <div class="wrap jr">
+    <header class="jr-head">
+      <p class="hx-kicker">{t('nav.journal')}</p>
+      <h1>{x('Apprendre Douala avant d’arriver.', 'Get to know Douala before you land.')}</h1>
+      <p>{x('Des articles courts pour préparer le voyage, rester en bonne santé, réserver prudemment et découvrir la table camerounaise.', 'Short reads to plan the trip, stay healthy, book carefully and discover Cameroonian food.')}</p>
+    </header>
+    <div class="chips jr-chips" role="group" aria-label={x('Filtrer les articles', 'Filter articles')}>
+      <button type="button" class="chip" data-topic="" aria-pressed="true">{t('chip.all')}</button>
+      {TOPICS.map((k) => <button type="button" class="chip" data-topic={k.id} aria-pressed="false">{k.label[lang]}</button>)}
+    </div>
+    <ul class="jr-grid" data-jr>
+      {ARTICLES.map((a, i) => (
+        <li data-t={a.topic}><a href={base + articleRoute(a)}>
+          <figure><Pic photo={a.cover} lang={lang} sizes={i === 0 ? '(min-width:900px) 60vw, 92vw' : '(min-width:900px) 30vw, 92vw'} alt="" eager={i === 0} /></figure>
+          <p class="hx-kicker">{a.kicker[lang]} · {a.minutes} min</p>
+          <h2>{a.title[lang]}</h2>
+          <p>{a.excerpt[lang]}</p>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+  <script>
+    const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-topic]'));
+    const list = document.querySelector<HTMLElement>('[data-jr]')!;
+    chips.forEach((c) => c.addEventListener('click', () => {
+      const topic = c.dataset.topic!;
+      chips.forEach((k) => k.setAttribute('aria-pressed', String(k === c)));
+      // The large first card only makes sense on the full list.
+      list.classList.toggle('is-filtered', !!topic);
+      list.querySelectorAll<HTMLElement>('[data-t]').forEach((li) => { li.hidden = !!topic && li.dataset.t !== topic; li.classList.remove('rv'); });
+    }));
+  </script>
+</Base>

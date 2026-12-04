@@ -1,0 +1,75 @@
+---
+import Base from '../layouts/Base.astro';
+import Pic from '../components/Pic.astro';
+import { ARTICLES, articleRoute, longDate } from '../data/journal';
+import type { Lang } from '../data/listings';
+import { makeT, L } from '../i18n/strings';
+
+interface Props { lang: Lang; slug: string }
+const { lang, slug } = Astro.props;
+const t = makeT(lang);
+const base = L(lang);
+const x = (fr: string, en: string) => (lang === 'fr' ? fr : en);
+const article = ARTICLES.find((a) => a.slug === slug)!;
+const others = [...ARTICLES.filter((a) => a.slug !== slug && a.topic === article.topic), ...ARTICLES.filter((a) => a.topic !== article.topic)].slice(0, 3);
+const ORIGIN = 'https://sciblueocean.com';
+const ld = {
+  '@context': 'https://schema.org',
+  '@type': 'BlogPosting',
+  headline: article.title[lang],
+  description: article.excerpt[lang],
+  image: ORIGIN + article.cover.src,
+  datePublished: article.checked,
+  inLanguage: lang,
+  author: { '@type': 'Organization', name: 'SCI Blue Ocean' },
+  mainEntityOfPage: ORIGIN + base + articleRoute(article),
+};
+const months = Array.from({ length: 12 }, (_, i) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, i, 1))).replace('.', ''));
+---
+<Base lang={lang} route={articleRoute(article)} title={article.title[lang] + ' · SCI Blue Ocean'} description={article.excerpt[lang]} page={'article:' + slug} image={article.cover.src} jsonld={[ld]}>
+  <article class="wrap ar">
+    <header class="ar-head">
+      <p class="hx-kicker"><a href={base + 'journal/'}>{t('nav.journal')}</a> · {article.kicker[lang]}</p>
+      <h1>{article.title[lang]}</h1>
+      <p class="ar-lead">{article.excerpt[lang]}</p>
+      <p class="ar-meta">{article.sources.length ? x('Vérifié le ', 'Checked on ') : x('Publié le ', 'Published on ')}{longDate(article.checked, lang)} · {article.minutes} min</p>
+    </header>
+    <figure class="ar-cover"><Pic photo={article.cover} lang={lang} sizes="(min-width:1100px) 1040px, 92vw" eager /></figure>
+    <div class="ar-body">
+      {article.blocks.map((b) => {
+        if (b.t === 'p') return <p>{b.v[lang]}</p>;
+        if (b.t === 'h2') return <h2>{b.v[lang]}</h2>;
+        if (b.t === 'list') return <ul class="ar-list">{b.items.map((i) => <li>{i[lang]}</li>)}</ul>;
+        if (b.t === 'facts') return <dl class="ar-facts">{b.items.map((i) => <div><dt>{i.k[lang]}</dt><dd>{i.v[lang]}</dd></div>)}</dl>;
+        if (b.t === 'photos') return <div class="ar-photos">{b.items.map((p) => <figure><Pic photo={p} lang={lang} sizes="(min-width:800px) 360px, 46vw" /><figcaption>{p.alt[lang]}</figcaption></figure>)}</div>;
+        const max = Math.max(...b.mm);
+        return (
+          <figure class="ar-rain">
+            <ol>{b.mm.map((v, i) => <li style={`--v:${(v / max).toFixed(3)}`}><b>{v}</b><i aria-hidden="true"></i><span>{months[i]}</span></li>)}</ol>
+            <figcaption>{b.caption[lang]}</figcaption>
+          </figure>
+        );
+      })}
+      {article.note && <p class="note">{article.note[lang]}</p>}
+      {article.sources.length > 0 && (
+        <aside class="ar-sources">
+          <h2>{x('Sources', 'Sources')}</h2>
+          <ul>{article.sources.map((s) => <li><a href={s.href} target="_blank" rel="noopener noreferrer">{s.label} ↗</a></li>)}</ul>
+        </aside>
+      )}
+      <p><a class="btn btn-primary" href={base + article.cta.href}>{article.cta.label[lang]}</a></p>
+    </div>
+  </article>
+  <section class="wrap ar-more" aria-labelledby="ar-more-h">
+    <h2 id="ar-more-h">{x('À lire ensuite', 'Read next')}</h2>
+    <ul class="jr-grid jr-grid--three">
+      {others.map((a) => (
+        <li><a href={base + articleRoute(a)}>
+          <figure><Pic photo={a.cover} lang={lang} sizes="(min-width:900px) 30vw, 92vw" alt="" /></figure>
+          <p class="hx-kicker">{a.kicker[lang]} · {a.minutes} min</p>
+          <h3>{a.title[lang]}</h3>
+        </a></li>
+      ))}
+    </ul>
+  </section>
+</Base>

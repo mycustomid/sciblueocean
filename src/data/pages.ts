@@ -74,23 +74,6 @@ export const INFO: Record<string, InfoPage> = {
       { t: 'links', items: [{ label: p('Voir les résidences', 'See the residences'), href: 'stays/', primary: true }] },
     ],
   },
-  'journal/': {
-    title: p('Journal · La vie à Douala · SCI Blue Ocean', 'Journal · Douala living · SCI Blue Ocean'),
-    description: p('Un petit guide pour préparer votre arrivée à Douala et organiser votre séjour.', 'A short guide to preparing your arrival in Douala and organising your stay.'),
-    eyebrow: p('JOURNAL · COLLECTION', 'JOURNAL · COLLECTION'),
-    h1: p('La vie à Douala, à votre façon.', 'Douala living, your way.'),
-    lead: p('Un petit guide pour préparer votre arrivée, comprendre la collection et organiser votre séjour.', 'A short guide to preparing for arrival, learning about the collection and getting ready for your stay.'),
-    blocks: [
-      {
-        t: 'cards',
-        items: [
-          { n: '01', h: p('Avant l’arrivée', 'Before you arrive'), p: p('Horaires, documents utiles et contacts : les points à vérifier avec la réception.', 'Check times, useful documents and contact details with reception.'), href: 'faq/' },
-          { n: '02', h: p('Quelques nuits à Miague', 'A few nights at Miague'), p: p('Un appartement privé, une résidence sécurisée et une réservation sur demande.', 'A private apartment, secure residence and booking on request.'), href: 'stays/miague/' },
-          { n: '03', h: p('Préparer un séjour mensuel', 'Plan your monthly stay'), p: p('Découvrez Ebène et Amara avant de prévoir votre installation.', 'Discover Ebène and Amara before scheduling a move.'), href: 'monthly/' },
-        ],
-      },
-    ],
-  },
   'bonapriso/': {
     title: p('Bonapriso, un quartier où il fait bon séjourner · SCI Blue Ocean', 'Bonapriso, a neighbourhood where it feels good to stay · SCI Blue Ocean'),
     description: p('Bonapriso, quartier résidentiel de Douala : calme, commerces et services à proximité, aéroport à environ 7 minutes.', 'Bonapriso, a residential neighbourhood of Douala: calm, shops and services nearby, airport about 7 minutes away.'),

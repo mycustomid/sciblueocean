@@ -12,6 +12,8 @@ import PaymentView from '../../views/PaymentView.astro';
 import ContactView from '../../views/ContactView.astro';
 import AppView from '../../views/AppView.astro';
 import InfoView from '../../views/InfoView.astro';
+import JournalView from '../../views/JournalView.astro';
+import ArticleView from '../../views/ArticleView.astro';
 
 export function getStaticPaths() {
   const out = [];
@@ -37,4 +39,6 @@ const stay = route.startsWith('stays/') && route !== 'stays/';
 {route === 'payment/' && <PaymentView lang={lang} />}
 {route === 'contact/' && <ContactView lang={lang} />}
 {route === 'app/' && <AppView lang={lang} />}
+{route === 'journal/' && <JournalView lang={lang} />}
+{route.startsWith('journal/') && route !== 'journal/' && <ArticleView lang={lang} slug={route.split('/')[1]} />}
 {INFO[route] && <InfoView lang={lang} route={route} />}
